@@ -8,27 +8,49 @@
 <link rel="modulepreload" href="./lib/controller-mGt1s8dJ.js">
 <link rel="modulepreload" href="./three/three.module.js">
 <link rel="preload" href="./card.mind" as="fetch" crossorigin>
-<link rel="preload" href="./avatar.png" as="image">
+<link rel="preload" href="./constelacao.json" as="fetch" crossorigin>
+<link rel="preload" href="./icone-pontos.json" as="fetch" crossorigin>
+<link rel="preload" href="./alvo-2027.json" as="fetch" crossorigin>
+<link rel="preload" href="./card.jpg" as="image">
 <style>
-  html,body{margin:0;height:100%;background:#0e0e10;color:#f0d496;font-family:Georgia,"Times New Roman",serif;overflow:hidden}
+  :root{--ouro:#d4b46a;--claro:#e8d5a3;--champ:#f2e4c4;--escuro:#9e7f3f;--marfim:#f7ecd4;--preto:#0b0b0c;
+    --sans:-apple-system,"SF Pro Display","Segoe UI Variable Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  html,body{margin:0;height:100%;background:var(--preto);color:var(--champ);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
   #ar{position:fixed;inset:0;overflow:hidden}
   .tela{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;box-sizing:border-box;z-index:20}
-  .fundo{background:radial-gradient(circle at 50% 35%,#2a2418 0%,#0e0e10 65%)}
-  h1{font-weight:normal;letter-spacing:.18em;font-size:30px;margin:0 0 6px}
-  .sub{letter-spacing:.35em;font-size:11px;color:#c9a45c;margin-bottom:34px}
-  .ola{font-size:22px;margin-bottom:10px}
-  p{color:#d8c49a;font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;max-width:320px;margin:0 0 26px}
-  button{font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;border:1px solid #c9a45c;background:#c9a45c;color:#0e0e10;padding:14px 28px;border-radius:999px;font-weight:600;min-width:240px;margin:6px}
+  .fundo{background:radial-gradient(ellipse at 50% 36%,#17140e 0%,var(--preto) 68%)}
+  .marca{font-size:11px;font-weight:500;letter-spacing:.6em;text-indent:.6em;color:var(--ouro);margin-bottom:40px}
+  /* miniatura do cartão: verso (QR) e frente, virando */
+  .palco3d{perspective:900px;margin-bottom:38px}
+  .cartao3d{position:relative;width:min(66vw,280px);aspect-ratio:1050/600;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;animation:virar 6.4s cubic-bezier(.62,0,.32,1) infinite}
+  .face{position:absolute;inset:0;border-radius:5px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 18px 38px rgba(0,0,0,.62),0 0 0 1px rgba(212,180,106,.22)}
+  .frente{background:#0b0b0c url(card.jpg) center/cover no-repeat}
+  .verso{background:#0b0b0d;transform:rotateY(180deg);container-type:inline-size}
+  .verso canvas{position:absolute;left:10.5%;top:16%;width:9.5%;aspect-ratio:1}
+  .verso .vtxt{position:absolute;left:10.5%;top:53%;width:40%;text-align:left;line-height:1.6}
+  .verso .vtxt b{display:block;font-weight:500;font-size:2.5cqw;letter-spacing:.16em;color:#efe3c6;white-space:nowrap}
+  .verso .vtxt i{display:block;font-style:normal;font-weight:500;font-size:2.5cqw;letter-spacing:.16em;color:var(--ouro);white-space:nowrap}
+  .verso .vtxt s{display:block;text-decoration:none;font-size:2.3cqw;letter-spacing:.04em;color:#8d8678;margin-top:3.2cqw;line-height:1.5}
+  .verso .placa{position:absolute;right:9%;top:19%;height:62%;aspect-ratio:1;background:#f6efe2;border-radius:7%;padding:5.5%;box-sizing:border-box}
+  .verso .placa svg{display:block;width:100%;height:100%}
+  @keyframes virar{0%,16%{transform:rotateX(9deg) rotateY(180deg)}36%,86%{transform:rotateX(9deg) rotateY(360deg)}100%{transform:rotateX(9deg) rotateY(540deg)}}
+  .ola{font-size:21px;font-weight:500;letter-spacing:.03em;color:var(--champ);margin-bottom:12px}
+  .instr{color:#c8bb98;font-size:15px;line-height:1.5;margin:0 0 30px;font-weight:400;white-space:nowrap}
+  .aviso{color:#7d7666;font-size:12px;letter-spacing:.02em;margin:16px 0 0}
+  button{font-family:var(--sans);font-size:15px;letter-spacing:.06em;border:1px solid var(--ouro);background:var(--ouro);color:#0b0b0c;padding:15px 28px;border-radius:999px;font-weight:600;min-width:240px;margin:6px}
   button:disabled{opacity:.55}
-  button.sec{background:transparent;color:#f0d496}
-  #dica{position:fixed;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));text-align:center;z-index:15;font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;color:#fff;text-shadow:0 1px 4px #000;display:none;padding:0 20px}
-  #mira{position:fixed;left:50%;top:50%;width:78vw;max-width:420px;aspect-ratio:1.75;transform:translate(-50%,-50%);border:2px dashed rgba(240,212,150,.8);border-radius:14px;z-index:14;display:none}
-  #rec{position:fixed;top:calc(18px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:16;background:rgba(0,0,0,.55);color:#fff;font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;padding:8px 14px;border-radius:999px;display:none}
-  #rec i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e24b4a;margin-right:8px;vertical-align:middle;animation:pisca 1s infinite}
+  button.sec{background:transparent;color:var(--claro);border-color:rgba(212,180,106,.55)}
+  #dica{position:fixed;left:0;right:0;bottom:calc(30px + env(safe-area-inset-bottom));text-align:center;z-index:15;font-size:14px;letter-spacing:.03em;color:#fff6e4;text-shadow:0 1px 6px rgba(0,0,0,.85);display:none;padding:0 24px}
+  #mira{position:fixed;left:50%;top:64%;width:78vw;max-width:420px;aspect-ratio:1050/600;transform:translate(-50%,-50%);border:1px solid rgba(232,213,163,.78);border-radius:6px;z-index:14;display:none;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
+  #rec{position:fixed;top:calc(18px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:16;background:rgba(10,10,11,.6);color:#fff;font-size:13px;letter-spacing:.04em;padding:8px 14px;border-radius:999px;display:none}
+  #rec i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e24b4a;margin-right:8px;vertical-align:middle;animation:pisca 1s infinite}
   @keyframes pisca{50%{opacity:.2}}
-  #final video{width:min(78vw,360px);max-height:58vh;border-radius:14px;border:1px solid #c9a45c;margin-bottom:18px;background:#000}
+  #prev{border-radius:14px;overflow:hidden;border:1px solid rgba(212,180,106,.7);margin-bottom:18px;background:#000 center/cover no-repeat;line-height:0}
+  #final video{display:block;height:min(58vh,620px);width:auto;max-width:80vw;aspect-ratio:9/19.5;background:transparent;object-fit:cover;transition:opacity .2s}
+  #dicaShare{color:#c8bb98;font-size:14px;line-height:1.5;max-width:300px;margin:14px 0 0}
   .oculto{display:none!important}
-  .erro{color:#f09595}
+  .erro{color:#f09595;font-size:14px;line-height:1.5;max-width:300px}
+  @media (prefers-reduced-motion: reduce){.cartao3d{animation:none;transform:rotateX(9deg)}}
 </style>
 <script type="importmap">
 {"imports":{"three":"./three/three.module.js","three/addons/":"./three/addons/"}}
@@ -37,195 +59,1089 @@
 <body>
 <div id="ar"></div>
 <div id="mira"></div>
-<div id="dica">Aponte a câmera para o cartão</div>
+<div id="dica">Aponte para a frente do cartão</div>
 <div id="rec"><i></i>Gravando</div>
 
 <div id="inicio" class="tela fundo">
-  <h1>HORIZONT</h1>
-  <div class="sub">INVESTIMENTOS</div>
-  <div class="ola" id="ola">Olá!</div>
-  <p>Pegue o seu cartão, toque em começar e aponte a câmera para ele.</p>
+  <div class="marca">HORIZONT</div>
+  <div class="palco3d" aria-hidden="true">
+    <div class="cartao3d">
+      <div class="face frente"></div>
+      <div class="face verso">
+        <canvas id="miniEstrela" width="64" height="64"></canvas>
+        <div class="vtxt"><b id="miniNome"></b><i>APONTE A CÂMERA AQUI</i><s>Depois, vire o cartão<br>e aponte para as estrelas.</s></div>
+        <div class="placa" id="qr"></div>
+      </div>
+    </div>
+  </div>
+  <div class="ola" id="ola">Olá</div>
+  <p class="instr">Vire o cartão e aponte a câmera<br>para a frente dele.</p>
   <button id="btnComecar" disabled>Preparando…</button>
+  <p class="aviso">A página vai pedir para usar a câmera.</p>
   <p id="erro" class="erro oculto" style="margin-top:18px"></p>
 </div>
 
 <div id="final" class="tela fundo oculto">
-  <video id="preview" playsinline loop muted autoplay></video>
+  <div id="prev"><video id="preview" playsinline muted></video></div>
   <button id="btnShare">Compartilhar no Stories</button>
   <button id="btnDenovo" class="sec">Gravar de novo</button>
-  <p id="dicaShare" class="oculto" style="margin-top:14px"></p>
+  <p id="dicaShare" class="oculto"></p>
 </div>
 
 <script type="module">
-const DURACAO = 8000;
-const TACA = { u: .82, v: .15 };
+// "O cartão ganha vida": a luz corre pelas linhas impressas a partir das pontas da estrela do logo,
+// as constelações se descolam do papel inteiras e sobem para um céu de 3 camadas; as que caem no
+// lugar do texto se desfazem em estrelas que desenham o "2027" (eixo dos algarismos do cartão) e
+// trazem o nome, letra por letra. A página grava 8,4 s a partir do reconhecimento do cartão.
+const DUR_GRAV = 8800;             // ms a partir do onTargetFound (o gravador perde ~0,5 s: sobram ≥ 8 s de vídeo)
+const T_HEROI = 5.6;               // s: quadro herói (2027 + nome completos) usado como pôster
+const ATRASO = .15;                // s: o relógio do efeito começa um pouco depois da gravação (o gravador perde o começo)
 const params = new URLSearchParams(location.search);
-const nome = (params.get('n') || '').trim().slice(0, 40);
+const nome = (params.get('n') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+const PAUSA = params.has('pausa') && isFinite(parseFloat(params.get('pausa'))) ? parseFloat(params.get('pausa')) : null;  // trava o relógio do efeito
+const CONF = params.get('conf') === '1';  // conferência de registro: linhas/estrelas do papel em cor de controle, paradas
 const $ = id => document.getElementById(id);
-$('ola').textContent = nome ? `Olá, ${nome}!` : 'Olá!';
+$('ola').textContent = nome ? `Olá, ${nome}` : 'Olá';
+$('miniNome').textContent = nome ? nome.toLocaleUpperCase('pt-BR') + ',' : '';
+requestAnimationFrame(() => { const b = $('miniNome'), cx = b.parentElement; for (let k = 0; k < 14 && b.scrollWidth > cx.clientWidth + .5; k++) b.style.fontSize = parseFloat(getComputedStyle(b).fontSize) * .93 + 'px'; });
+desenharQR($('qr'));
 
-let THREE, MindARThree, alvoURL, avatarTex;
-let mindar, renderer, scene, camera, anchor, raiz;
-let efeito = null, inicioEfeito = 0, gravando = false, gravador = null, pedacos = [], arquivo = null, comp, ctx, timerDica;
+let THREE, MindARThree, alvoURL, GEO;
+let mindar, renderer, scene, camera, anchor;
+let efeito = null, ativo = false, t0Efeito = 0, ultimoQuadro = 0, falhas = 0, tentativas = 0, proximaTentativa = 0;
+let gravando = false, gravador = null, pedacos = [], arquivo = null, comp, ctx, timerDica, timerFim, posterURL = '', posterPedido = false;
+let ultima = null, rastreioParado = false, perdidoEm = Infinity, gravIni = 0, gravFim = 0, amostraHeroi = null, cAmostra = null;
+// miniatura 32x64 de um quadro (canvas ou vídeo) para comparar a prévia com o quadro herói
+function amostrarQuadro(src) {
+  try {
+    if (!cAmostra) { cAmostra = document.createElement('canvas'); cAmostra.width = 32; cAmostra.height = 64; cAmostra.g = cAmostra.getContext('2d', { willReadFrequently: true }); }
+    cAmostra.g.drawImage(src, 0, 0, 32, 64);
+    return cAmostra.g.getImageData(0, 0, 32, 64).data.slice();
+  } catch (e) { return null; }
+}
+function pareceHeroi(a, b) {
+  if (!a || !b) return true;
+  let fora = 0;
+  for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 120) fora++;
+  return fora < a.length / 4 * .03;
+}
 
+const json = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
 const carregando = (async () => {
-  const [t, m, buf] = await Promise.all([
+  const [t, m, buf, CT, IC, AL] = await Promise.all([
     import('three'),
     import('./lib/mindar-image-three.prod.js'),
-    fetch('./card.mind').then(r => r.arrayBuffer())
+    fetch('./card.mind').then(r => { if (!r.ok) throw new Error('card.mind'); return r.arrayBuffer(); }),
+    json('./constelacao.json'), json('./icone-pontos.json'), json('./alvo-2027.json')
   ]);
   THREE = t; MindARThree = m.MindARThree;
   alvoURL = URL.createObjectURL(new Blob([buf]));
-  avatarTex = await new THREE.TextureLoader().loadAsync('./avatar.png');
-  avatarTex.colorSpace = THREE.SRGBColorSpace;
+  GEO = { CT, IC, AL };
+  desenharEstrelaMini($('miniEstrela'), IC);
 })();
 carregando.then(() => { $('btnComecar').disabled = false; $('btnComecar').textContent = 'Começar'; })
-  .catch(() => { $('btnComecar').textContent = 'Erro ao carregar'; });
+  .catch(e => { console.error(e); $('btnComecar').textContent = 'Erro ao carregar'; });
 
-function texturaTexto(linhas, w, h) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (const l of linhas) {
-    g.font = l.font;
-    const grad = g.createLinearGradient(0, l.y - 60, 0, l.y + 60);
-    grad.addColorStop(0, '#fff3cf'); grad.addColorStop(.5, '#e2be78'); grad.addColorStop(1, '#a8823f');
-    g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 18; g.fillStyle = grad; g.fillText(l.t, w / 2, l.y);
-    g.shadowColor = 'rgba(255,200,110,.8)'; g.shadowBlur = 24; g.fillText(l.t, w / 2, l.y);
+// ---------------------------------------------------------------- tela inicial
+function aleatorio(semente) {
+  let s = semente >>> 0;
+  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+// QR ilustrativo (versão 2, 25 módulos): localizadores, separadores, padrões de tempo e de alinhamento
+function desenharQR(el) {
+  const N = 25, r = aleatorio(11), M = Array.from({ length: N }, () => new Array(N).fill(-1));
+  const pos = (x, y, v) => { if (x >= 0 && y >= 0 && x < N && y < N) M[y][x] = v; };
+  const loc = (ox, oy) => { for (let y = -1; y <= 7; y++) for (let x = -1; x <= 7; x++) pos(ox + x, oy + y, x >= 0 && x <= 6 && y >= 0 && y <= 6 && (x === 0 || x === 6 || y === 0 || y === 6 || (x >= 2 && x <= 4 && y >= 2 && y <= 4)) ? 1 : 0); };
+  loc(0, 0); loc(N - 7, 0); loc(0, N - 7);
+  for (let i = 8; i < N - 8; i++) { pos(i, 6, i % 2 ? 0 : 1); pos(6, i, i % 2 ? 0 : 1); }
+  for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) pos(18 + x, 18 + y, Math.max(Math.abs(x), Math.abs(y)) === 1 ? 0 : 1);
+  pos(8, N - 8, 1);
+  let s = '';
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const v = M[y][x] < 0 ? (r() < .5 ? 1 : 0) : M[y][x];
+    if (v) s += `<rect x="${x}" y="${y}" width="1.04" height="1.04"/>`;
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  el.innerHTML = `<svg viewBox="0 0 ${N} ${N}" fill="#0b0b0c" shape-rendering="crispEdges">${s}</svg>`;
 }
-function texturaBrilho() {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+function desenharEstrelaMini(c, IC) {
+  const g = c.getContext('2d'), W = c.width, H = c.height, prop = IC.proporcao || 1;
+  const lado = W * .94, w = prop >= 1 ? lado : lado * prop, h = prop >= 1 ? lado / prop : lado;
+  const grad = g.createLinearGradient(0, 0, W, H); grad.addColorStop(0, '#e8d5a3'); grad.addColorStop(1, '#b8954f');
+  g.fillStyle = grad;
+  for (const [u, v] of IC.pontos) g.fillRect((W - w) / 2 + u * w - .45, (H - h) / 2 + v * h - .45, .9, .9);
 }
 
-function criarFogos(grupo, brilho) {
-  const cores = [0xffd98a, 0xffffff, 0xff6b5a, 0xffc04d, 0x9fe1cb];
-  const disparos = [];
-  for (let k = 0; k < 7; k++) {
-    const N = 140, pos = new Float32Array(N * 3), vel = [];
-    for (let i = 0; i < N; i++) {
-      const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1), sp = .22 + Math.random() * .08;
-      vel.push([Math.sin(ph) * Math.cos(th) * sp, Math.sin(ph) * Math.sin(th) * sp, Math.cos(ph) * sp * .3]);
+// ---------------------------------------------------------------- utilidades
+const C_OURO = [.831, .706, .416], C_CLARO = [.910, .835, .639], C_CHAMP = [.949, .894, .769], C_ESCURO = [.620, .498, .247], C_MARFIM = [.969, .925, .831];
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const mix = (a, b, k) => a + (b - a) * k;
+const sstep = (a, b, x) => { const k = clamp01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+const easeIO = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const easeOut = k => 1 - (1 - k) * (1 - k);
+const gauss = x => Math.exp(-x * x);
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function embaralhar(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+
+// ---------------------------------------------------------------- texto
+const FONTE = '-apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+const PROIBIDO_FIM = new Set(['E', 'DE', 'DA', 'DO', 'DOS', 'DAS', 'DI', 'DU', '&', 'Y']);
+function largTrack(g, s, tr) { let w = 0, n = 0; for (const ch of s) { w += g.measureText(ch).width; n++; } return w + tr * Math.max(0, n - 1); }
+function razaoCaixaAlta(peso) {
+  const g = document.createElement('canvas').getContext('2d'); g.font = `${peso} 100px ${FONTE}`;
+  const m = g.measureText('H'); return (m.actualBoundingBoxAscent || 70) / 100;
+}
+function quebras(pal, n) {
+  if (n === 1) return [[pal.join(' ')]];
+  const out = [];
+  for (let i = 1; i <= pal.length - n + 1; i++) {
+    const l1 = pal.slice(0, i);
+    if (PROIBIDO_FIM.has(l1[l1.length - 1])) continue;
+    for (const resto of quebras(pal.slice(i), n - 1)) out.push([l1.join(' '), ...resto]);
+  }
+  return out;
+}
+// Nome: caixa-alta, tracking ~0,2 em. Uma linha quando a caixa-alta couber com ≥ capMin (40 px no vídeo de 1280);
+// senão duas linhas equilibradas (nunca terminando em e/de/da/do/dos/das); nunca cortado; nunca maior que capPref.
+const PESO_NOME = 500;
+function planejarNome(s, maxW1, maxW2, capPref, capMin) {
+  const g = document.createElement('canvas').getContext('2d'); g.font = `${PESO_NOME} 100px ${FONTE}`;
+  const razao = razaoCaixaAlta(PESO_NOME), pal = s.split(' ').filter(Boolean);
+  const capCabe = (linhas, tr, maxW) => { let m = 0; for (const l of linhas) m = Math.max(m, largTrack(g, l, tr * 100) / 100); return maxW / m * razao; };
+  const plano = (linhas, cap, tr) => ({ linhas, cap, f: cap / razao, tr: tr * cap / razao });
+  const inteiro = pal.join(' ');
+  for (const tr of [.2, .18, .16]) { const cap = Math.min(capPref, capCabe([inteiro], tr, maxW1)); if (cap >= capMin || pal.length < 2) return plano([inteiro], cap, tr); }
+  let melhor = null;
+  for (let n = 2; n <= Math.min(3, pal.length); n++) {
+    let bom = null;
+    for (const c of quebras(pal, n)) { const cap = capCabe(c, .2, maxW2); if (!bom || cap > bom.cap + 1e-6) bom = { linhas: c, cap }; }
+    if (!bom) continue;
+    const cap = Math.min(capPref, bom.cap);
+    if (!melhor || cap > melhor.cap * 1.15) melhor = { linhas: bom.linhas, cap };
+    if (cap >= capMin * .8) break;
+  }
+  if (!melhor) return plano([inteiro], Math.min(capPref, capCabe([inteiro], .16, maxW1)), .16);
+  return plano(melhor.linhas, melhor.cap, .2);
+}
+
+// ---------------------------------------------------------------- "2027": eixo dos algarismos (monolinha)
+// Algarismos = componentes conexos; cada um é desenhado a partir da ponta de cima à esquerda (o laço do
+// "0" é aberto no topo e corre no sentido anti-horário); tempo = distância de caminho no traço.
+function prepararAlvo(AL) {
+  const mono = AL.monolinha || null, chaves = mono ? Object.keys(mono) : [];
+  const M = mono ? (mono['4.5'] || mono['3.5'] || mono[chaves[0]]) : null;
+  let pts, segs, princ;
+  if (M) { pts = M.pontos; segs = M.segmentos; princ = new Set(M.principais || []); }
+  else { const k = Object.keys(AL.densidades)[0], d = AL.densidades[k]; pts = d.pontos; segs = d.segmentos; princ = new Set(); }
+  const n = pts.length, viz = pts.map(() => []);
+  segs = segs.filter(([i, j]) => i !== j && i < n && j < n);
+  for (const [i, j] of segs) { viz[i].push(j); viz[j].push(i); }
+  if (!princ.size) viz.forEach((v, i) => { if (v.length !== 2) princ.add(i); });
+  const pai = pts.map((_, i) => i), raiz = i => pai[i] === i ? i : (pai[i] = raiz(pai[i]));
+  for (const [i, j] of segs) pai[raiz(i)] = raiz(j);
+  const grupos = new Map();
+  pts.forEach((_, i) => { const r = raiz(i); if (!grupos.has(r)) grupos.set(r, []); grupos.get(r).push(i); });
+  const digs = [...grupos.values()].filter(g => g.length > 1).sort((a, b) => a.reduce((s, i) => s + pts[i][0], 0) / a.length - b.reduce((s, i) => s + pts[i][0], 0) / b.length);
+  const dist = new Float64Array(n).fill(Infinity), digito = new Int16Array(n).fill(-1), dmax = [];
+  const d2 = (i, j) => Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]);
+  digs.forEach((ids, k) => {
+    for (const i of ids) digito[i] = k;
+    const pontas = ids.filter(i => viz[i].length === 1), corte = new Set();
+    let s;
+    if (pontas.length) s = pontas.reduce((b, i) => pts[i][0] + pts[i][1] < pts[b][0] + pts[b][1] ? i : b);
+    else {
+      s = ids.reduce((b, i) => pts[i][1] < pts[b][1] ? i : b);
+      const dir = viz[s].reduce((b, j) => pts[j][0] > pts[b][0] ? j : b, viz[s][0]);
+      corte.add(s + ':' + dir); corte.add(dir + ':' + s);
     }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const mat = new THREE.PointsMaterial({ size: .075, map: brilho, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: cores[k % cores.length], opacity: 0 });
-    const pts = new THREE.Points(geo, mat); grupo.add(pts);
-    disparos.push({ pts, pos, vel, t0: 1.6 + k * .85 + Math.random() * .3, c: [(Math.random() - .5) * 1.1, .55 + Math.random() * .45, -.05] });
-  }
-  return disparos;
-}
-
-function montarEfeito(grupo) {
-  const brilho = texturaBrilho();
-  const N = 260, pos = new Float32Array(N * 3), vel = [];
-  for (let i = 0; i < N; i++) vel.push([(Math.random() - .5) * .5, (Math.random() - .2) * .5, .3 + Math.random() * .6]);
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const faiscas = new THREE.Points(geo, new THREE.PointsMaterial({ size: .045, map: brilho, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffd98a }));
-  grupo.add(faiscas);
-
-  const anel = new THREE.Mesh(new THREE.RingGeometry(.48, .5, 96), new THREE.MeshBasicMaterial({ color: 0xf0d496, transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-  anel.position.z = .005; grupo.add(anel);
-
-  const fogos = criarFogos(grupo, brilho);
-
-  const asp = avatarTex.image.width / avatarTex.image.height, AH = .78, AW = AH * asp;
-  const avatarPivo = new THREE.Group(); grupo.add(avatarPivo);
-  const avatar = new THREE.Mesh(new THREE.PlaneGeometry(AW, AH), new THREE.MeshBasicMaterial({ map: avatarTex, transparent: true, depthWrite: false }));
-  avatar.position.y = AH / 2; avatarPivo.add(avatar);
-
-  const tinim = new THREE.Sprite(new THREE.SpriteMaterial({ map: brilho, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, color: 0xfff1c9 }));
-  tinim.position.set((TACA.u - .5) * AW, (1 - TACA.v) * AH, .01); avatarPivo.add(tinim);
-
-  const msg = nome ? `Vamos brindar 2027, ${nome}!` : 'Vamos brindar 2027!';
-  const tam = msg.length > 26 ? 64 : 80;
-  const texto = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .18),
-    new THREE.MeshBasicMaterial({ map: texturaTexto([{ t: msg, font: `italic bold ${tam}px Georgia, serif`, y: 72 }], 1200, 150), transparent: true, depthWrite: false, opacity: 0 }));
-  grupo.add(texto);
-
-  return { faiscas, pos, vel, anel, fogos, avatarPivo, tinim, texto, AH };
-}
-
-function atualizarEfeito(t) {
-  const e = efeito; if (!e) return;
-  for (let i = 0; i < e.vel.length; i++) {
-    const v = e.vel[i], tt = Math.max(0, t - (i % 40) * .015);
-    e.pos[i*3] = v[0] * tt; e.pos[i*3+1] = v[1] * tt; e.pos[i*3+2] = Math.max(0, v[2] * tt - .25 * tt * tt);
-  }
-  e.faiscas.geometry.attributes.position.needsUpdate = true;
-  e.faiscas.material.opacity = Math.max(0, 1 - t / 2.2);
-
-  const a = Math.min(1, t / 1.1); e.anel.scale.setScalar(.2 + a * 1.6); e.anel.material.opacity = 1 - a;
-
-  const s = THREE.MathUtils.smoothstep(t, .3, 1.8);
-  e.avatarPivo.position.set(-.05, -.12 + .32 * s, .05 + .1 * s);
-  e.avatarPivo.scale.setScalar(.25 + .75 * s);
-  e.avatarPivo.rotation.x = (1 - s) * -1.1;
-  const brinde = THREE.MathUtils.smoothstep(t, 2.2, 2.6) - THREE.MathUtils.smoothstep(t, 2.9, 3.3);
-  e.avatarPivo.rotation.z = -.12 * brinde + Math.sin(t * 2.2) * .025 * s;
-  const pisca = Math.max(0, 1 - Math.abs(t - 2.75) / .35);
-  e.tinim.material.opacity = pisca; e.tinim.scale.setScalar(.05 + .3 * pisca);
-
-  for (const f of e.fogos) {
-    const tt = t - f.t0;
-    if (tt < 0 || tt > 1.6) { f.pts.material.opacity = 0; continue; }
-    for (let i = 0; i < f.vel.length; i++) {
-      const v = f.vel[i];
-      f.pos[i*3] = f.c[0] + v[0] * tt; f.pos[i*3+1] = f.c[1] + v[1] * tt - .12 * tt * tt; f.pos[i*3+2] = f.c[2] + v[2] * tt;
+    dist[s] = 0; const feito = new Set();
+    while (feito.size < ids.length) {
+      let u = -1, du = Infinity; for (const i of ids) if (!feito.has(i) && dist[i] < du) { du = dist[i]; u = i; }
+      if (u < 0) break; feito.add(u);
+      for (const v of viz[u]) { if (corte.has(u + ':' + v)) continue; const w = du + d2(u, v); if (w < dist[v]) dist[v] = w; }
     }
-    f.pts.geometry.attributes.position.needsUpdate = true;
-    f.pts.material.opacity = tt < .1 ? tt * 10 : Math.max(0, 1 - (tt - .4) / 1.2);
-  }
-
-  const m = THREE.MathUtils.smoothstep(t, 2.2, 3.0);
-  e.texto.material.opacity = m;
-  e.texto.position.set(0, -.4 + .012 * Math.sin(t * 2), .1);
-  e.texto.scale.setScalar(.6 + .2 * m);
+    let mx = 0; for (const i of ids) if (isFinite(dist[i])) mx = Math.max(mx, dist[i]);
+    for (const i of ids) if (!isFinite(dist[i])) dist[i] = mx;
+    dmax[k] = mx || 1;
+  });
+  const asp = AL.aspecto || 3.37;
+  return { pts: pts.map(([x, y]) => [x / asp - .5, (.5 - y) / asp]), segs, princ, digito, dist, dmax, nDig: digs.length, H: 1 / asp };
 }
 
+// ---------------------------------------------------------------- cartão: grafo das linhas impressas
+function prepararCartao(CT, IC) {
+  const LW = CT.largura || 1050, LH = CT.altura || 600;
+  const cart = (x, y) => [x / LW - .5, (LH / 2 - y) / LW];
+  const nos = CT.nos.map(([x, y, r]) => ({ x, y, r, real: true }));
+  const acha = (x, y) => { let m = -1, d = 2.5; for (let i = 0; i < nos.length; i++) { const q = Math.hypot(nos[i].x - x, nos[i].y - y); if (q < d) { d = q; m = i; } } if (m >= 0) return m; nos.push({ x, y, r: 0, real: false }); return nos.length - 1; };
+  const segs = CT.segmentos.map(([x1, y1, x2, y2]) => ({ a: acha(x1, y1), b: acha(x2, y2), len: Math.hypot(x2 - x1, y2 - y1) })).filter(s => s.a !== s.b);
+  // estrela do logo (pontos normalizados à caixa "icone")
+  const ic = CT.icone, est = IC.pontos.map(([u, v]) => [ic.x + u * ic.w, ic.y + v * ic.h]);
+  let ex = 0, ey = 0; for (const [x, y] of est) { ex += x; ey += y; } ex /= est.length; ey /= est.length;
+  let raioEst = 1; for (const [x, y] of est) raioEst = Math.max(raioEst, Math.hypot(x - ex, y - ey));
+  const radial = (x, y) => { let m = Infinity; for (const [px, py] of est) { const q = (px - x) ** 2 + (py - y) ** 2; if (q < m) m = q; } return Math.sqrt(m); };
+  // a luz sai dos pontos onde as linhas tocam a estrela (as pontas) e corre pelo grafo; salto pelo vazio custa 1,6x
+  const dist = nos.map(n => { const r = radial(n.x, n.y); return r < 6 ? r : r * 1.6; });
+  const adj = nos.map(() => []); for (const s of segs) { adj[s.a].push([s.b, s.len]); adj[s.b].push([s.a, s.len]); }
+  const feito = new Uint8Array(nos.length);
+  for (let it = 0; it < nos.length; it++) {
+    let u = -1; for (let i = 0; i < nos.length; i++) if (!feito[i] && (u < 0 || dist[i] < dist[u])) u = i;
+    feito[u] = 1; for (const [v, w] of adj[u]) if (dist[u] + w < dist[v]) dist[v] = dist[u] + w;
+  }
+  let dmax = 1; for (const d of dist) dmax = Math.max(dmax, d);
+  const ds = nos.map((n, i) => adj[i].length || n.real ? dist[i] : 0).filter(d => d > 0).sort((a, b) => a - b);
+  const dRef = Math.max(1, ds[Math.floor(ds.length * .85)] || dmax);
+  // constelações = componentes conexos (nó solto = estrela sozinha)
+  const pai = nos.map((_, i) => i), raiz = i => pai[i] === i ? i : (pai[i] = raiz(pai[i]));
+  for (const s of segs) pai[raiz(s.a)] = raiz(s.b);
+  const mapa = new Map(), comps = [];
+  nos.forEach((n, i) => { if (!n.real && !adj[i].length) return; const r = raiz(i); if (!mapa.has(r)) { mapa.set(r, comps.length); comps.push({ nos: [], segs: [], len: 0 }); } comps[mapa.get(r)].nos.push(i); });
+  segs.forEach((s, k) => { const c = comps[mapa.get(raiz(s.a))]; c.segs.push(k); c.len += s.len; s.c = mapa.get(raiz(s.a)); });
+  nos.forEach((n, i) => { n.c = mapa.has(raiz(i)) ? mapa.get(raiz(i)) : -1; n.pd = dist[i]; [n.X, n.Y] = cart(n.x, n.y); });
+  for (const c of comps) {
+    let sx = 0, sy = 0, k = 0, mn = Infinity, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const i of c.nos) { const n = nos[i]; sx += n.X; sy += n.Y; k++; mn = Math.min(mn, n.pd); x0 = Math.min(x0, n.X); x1 = Math.max(x1, n.X); y0 = Math.min(y0, n.Y); y1 = Math.max(y1, n.Y); }
+    Object.assign(c, { gx: sx / k, gy: sy / k, onda: Math.min(1.2, mn / dRef), x0, x1, y0, y1 });
+  }
+  const [cex, cey] = cart(ex, ey);
+  return { nos, segs, comps, dmax: dRef, dTot: dmax, est: est.map(([x, y]) => { const [X, Y] = cart(x, y); return { X, Y, rho: Math.hypot(x - ex, y - ey) / raioEst }; }), cart, centroEst: [cex, cey], LW, LH };
+}
+
+// ---------------------------------------------------------------- shaders (alfa pré-multiplicado válido: rgb ≤ a)
+const GLSL_ZONA = `
+uniform vec2 uRes; uniform float uPR; uniform vec4 uZ0; uniform vec4 uZ1; uniform vec4 uZ2; uniform float uZK; uniform float uZR; uniform float uZF;
+uniform float uSombra; uniform vec4 uPainel; uniform float uPainelA; uniform float uPainelR;
+float caixa(vec2 p, vec4 r){
+  vec2 q = abs(p - r.xy) - r.zw + uZR;
+  float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - uZR;
+  return 1. - smoothstep(-uZF, uZF * .3, d);
+}
+// fundo claro: fora do painel escuro o dourado vira ouro de tinta com borda escura; dentro dele, brilho normal
+float tinta(){
+  if (uSombra <= 0.) return 0.;
+  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uPR;
+  vec2 q = abs(p - uPainel.xy) - uPainel.zw + uPainelR;
+  float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - uPainelR;
+  return uSombra * (1. - uPainelA * (1. - smoothstep(-uPainelR * .8, uPainelR * .2, d)));
+}
+float clareira(float ceu){
+  if (ceu < .5 || uZK <= 0.) return 1.;
+  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uPR;
+  return 1. - uZK * max(caixa(p, uZ0), max(caixa(p, uZ1), caixa(p, uZ2)));
+}`;
+const VS_PONTOS = `
+uniform float uPR;
+attribute float aSize; attribute float aA; attribute float aClaro; attribute float aHalo; attribute float aCeu;
+varying float vA; varying float vClaro; varying float vHalo; varying float vNuc; varying float vCeu;
+void main(){
+  vA = aA; vClaro = aClaro; vHalo = aHalo; vCeu = aCeu;
+  float nuc = max(aSize * uPR, 1.2);
+  float spr = nuc * (aHalo > .02 ? 4.5 : 2.2);
+  vNuc = nuc / spr;
+  gl_Position = aA > .003 ? projectionMatrix * modelViewMatrix * vec4(position, 1.) : vec4(2., 2., 2., 1.);
+  gl_PointSize = spr;
+}`;
+const FS_PONTOS = `precision highp float;
+${GLSL_ZONA}
+uniform float uConf;
+varying float vA; varying float vClaro; varying float vHalo; varying float vNuc; varying float vCeu;
+void main(){
+  float d = length(gl_PointCoord - .5) * 2.;
+  if (d > 1.) discard;
+  float r = d / vNuc;
+  float nuc = 1. - smoothstep(.45, 1., r);
+  float halo = exp(-d * d * 7.) * (1. - d) * vHalo * (1. - nuc);
+  float k = clamp(vClaro, 0., 1.);
+  vec3 cN = mix(vec3(.910, .835, .639), vec3(.969, .925, .831), k);
+  vec3 cH = mix(vec3(.831, .706, .416), vec3(.949, .894, .769), k * .5);
+  vec3 col = (cN * nuc + cH * halo) / max(nuc + halo, 1e-4);
+  float ti = tinta();
+  col = mix(col, vec3(.66, .51, .22), ti * .6);
+  float m = clareira(vCeu > .5 ? 1. : 0.);
+  float a = clamp((nuc + halo * (1. - .6 * ti)) * vA, 0., 1.) * m * (vCeu > 1.5 ? 1. - .5 * ti : 1.);
+  float s = ti * .26 * exp(-d * d * 2.6) * (1. - nuc) * clamp(vA, 0., 1.) * m * step(vCeu, 1.5);   // disco escuro leve sob a estrela (fundo claro)
+  if (uConf > .5) { col = vec3(0., 1., 1.); s = 0.; }
+  float sa = s * (1. - a);
+  gl_FragColor = vec4(col * a + vec3(.035, .028, .02) * sa, a + sa);
+}`;
+const VS_LINHAS = `
+uniform float uPR; uniform vec2 uRes;
+attribute vec3 aP0; attribute vec3 aP1; attribute vec4 aEst; attribute vec3 aPD; attribute vec4 aVis; attribute vec3 aCol;
+varying vec3 vCol; varying float vA; varying float vGlow; varying float vDist; varying float vMeia; varying float vS; varying vec3 vPD; varying float vTipo; varying float vCeu;
+void main(){
+  // aEst = (lado, fim, tipo: 1 linha impressa com luz, céu: 1 some na clareira); aVis = (largura px css, alfa, brilho, -)
+  vec4 c0 = projectionMatrix * modelViewMatrix * vec4(aP0, 1.);
+  vec4 c1 = projectionMatrix * modelViewMatrix * vec4(aP1, 1.);
+  vec2 s0 = c0.xy / c0.w * uRes * .5, s1 = c1.xy / c1.w * uRes * .5;
+  vec2 d = s1 - s0; float L = length(d);
+  d = L > 1e-4 ? d / L : vec2(1., 0.);
+  vec2 n = vec2(-d.y, d.x);
+  float meia = aVis.x * uPR * .5;
+  float ext = meia + 1. + max(aVis.z > .001 || aEst.z > .5 ? 5. * uPR : 0., 1.6 * uPR);
+  vec4 c = aEst.y < .5 ? c0 : c1;
+  c.xy += n * aEst.x * ext / (uRes * .5) * c.w;
+  gl_Position = aVis.y > .002 ? c : vec4(2., 2., 2., 1.);
+  vCol = aCol; vA = aVis.y * clamp(L / (1.5 * uPR), 0., 1.); vGlow = aVis.z; vDist = aEst.x * ext; vMeia = meia;
+  vS = aEst.y; vPD = aPD; vTipo = aEst.z; vCeu = aEst.w;
+}`;
+const FS_LINHAS = `precision highp float;
+${GLSL_ZONA}
+uniform float uConf; uniform float uFrente; uniform float uLuz;
+varying vec3 vCol; varying float vA; varying float vGlow; varying float vDist; varying float vMeia; varying float vS; varying vec3 vPD; varying float vTipo; varying float vCeu;
+void main(){
+  float d = abs(vDist);
+  float nuc = clamp(vMeia + .5 - d, 0., 1.);
+  float g = 1.5 * uPR;
+  float glow = exp(-(d * d) / (g * g)) * vGlow * (1. - nuc);
+  float luz = 1.; vec3 col = vCol;
+  if (vTipo > .5 && uLuz > .5) {
+    // a luz corre pela rede: distância de caminho desde as pontas da estrela (em px do cartão)
+    float pd = min(vPD.x + vS * vPD.z, vPD.y + (1. - vS) * vPD.z);
+    float df = uFrente - pd;
+    float aceso = smoothstep(-4., 10., df);
+    float cab = exp(-(df - 10.) * (df - 10.) / 1600.) * aceso;
+    float rastro = exp(-max(df, 0.) / 160.);
+    luz = aceso * (1. + .3 * rastro + .4 * cab);
+    col = mix(mix(vCol, vec3(.949, .894, .769), rastro), vec3(.969, .925, .831), clamp(cab, 0., .85));
+    glow += cab * .55 * exp(-(d * d) / (g * g * 3.)) * (1. - nuc);
+  }
+  float ti = tinta();
+  col = mix(col, vec3(.66, .51, .22), ti * .6);
+  float m = clareira(vCeu);
+  float a = clamp((nuc + glow * (1. - .6 * ti)) * vA * luz, 0., 1.) * m;
+  float sb = ti * .24 * clamp(vMeia + 1.25 * uPR + .5 - d, 0., 1.) * (1. - nuc) * clamp(vA * luz, 0., 1.) * m;   // borda escura de ~1 px
+  if (uConf > .5) { col = vec3(1., 0., 1.); sb = 0.; }
+  float sa = sb * (1. - a);
+  gl_FragColor = vec4(col * a + vec3(.035, .028, .02) * sa, a + sa);
+}`;
+const VS_TEXTO = `
+uniform float uT; uniform float uAV; uniform float uAH;
+attribute vec4 aG; attribute vec4 aR;
+varying vec2 vUv; varying vec2 vPos; varying vec4 vG; varying vec4 vR;
+void main(){
+  vUv = uv; vG = aG; vR = aR;
+  vec3 p = position;
+  if (aG.x < .5) p.y -= (1. - uAV) * .012;
+  else if (aG.x > 1.5) p.y -= (1. - uAH) * .01;
+  vPos = p.xy;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+}`;
+const FS_TEXTO = `precision highp float;
+uniform sampler2D uMap; uniform float uT; uniform float uAV; uniform float uAH; uniform float uQueda;
+varying vec2 vUv; varying vec2 vPos; varying vec4 vG; varying vec4 vR;
+float eio(float k){ return k < .5 ? 4. * k * k * k : 1. - pow(-2. * k + 2., 3.) / 2.; }
+void main(){
+  vec4 c = texture2D(uMap, vUv);
+  float a;
+  if (vG.x < .5) a = uAV;
+  else if (vG.x > 1.5) a = uAH;
+  else {
+    // cada letra aparece de cima para baixo enquanto a sua estrela desce e pousa na linha de base
+    float tf = vR.z + vR.w * clamp((vPos.x - vG.y) / max(1e-4, vG.z - vG.y), 0., 1.);
+    float p = eio(clamp((uT - tf) / uQueda, 0., 1.));
+    float yF = mix(vR.x, vR.y - .006, p);
+    a = smoothstep(yF - .004, yF + .004, vPos.y);
+    float bri = (p > 0. && p < 1.) ? exp(-pow((vPos.y - yF) / .014, 2.)) * .55 : 0.;
+    c.rgb = mix(c.rgb, c.a * vec3(.969, .925, .831), bri);
+  }
+  gl_FragColor = c * a;
+}`;
+const VS_PLANO = `varying vec2 vPos; void main(){ vPos = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
+// céu noturno que se abre atrás do bloco (só em fundo claro): retângulo arredondado, borda longa e macia
+const FS_VEU = `precision highp float;
+uniform float uA; uniform vec2 uC; uniform vec2 uH; uniform float uR; uniform float uF; uniform float uK;
+varying vec2 vPos;
+void main(){
+  vec2 hh = uH * vec2(mix(.7, 1., uK), mix(.45, 1., uK));
+  vec2 q = abs(vPos - uC) - hh + uR;
+  float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - uR;
+  float a = uA * (1. - smoothstep(-uF, uF * .4, d));
+  a += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 180.;
+  a = clamp(a, 0., 1.);
+  gl_FragColor = vec4(vec3(.043, .043, .047) * a, a);
+}`;
+function blendPM(extra = {}) {
+  return { transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, ...extra };
+}
+
+// ---------------------------------------------------------------- montagem (antes de achar o cartão)
+// Unidades da formação: largura do 2027 = 1, centro do 2027 na origem, y para cima.
+const T_LUZ0 = .15, T_LUZ1 = .9;           // a luz corre pelas linhas impressas
+const DL = .55, DS = .9, ALT = .07;         // descolar (s), subir ao céu (s), altura do descolamento (largura do cartão = 1)
+const T_2027 = 2.3, PASSO_DIG = .2, DUR_DIG = .62, VOO = .9;
+const T_NOME = 3.85, QUEDA = .34;
+const CAM = [   // camadas do céu: profundidade (fração da distância da câmera), escala das figuras e aparência
+  { zf: -.6, esc: .62, a: .5, aL: .28, larg: .7, glow: 0, cor: C_OURO, corL: C_ESCURO, tam: 1.25, der: .006 },
+  { zf: 0, esc: .92, a: .85, aL: .5, larg: .95, glow: .18, cor: C_CLARO, corL: C_CLARO, tam: 1.8, der: .011 },
+  { zf: .24, esc: 1.12, a: .78, aL: .46, larg: 1.15, glow: .14, cor: C_OURO, corL: C_OURO, tam: 2.3, der: .017 },
+];
+function montarEfeito() {
+  const { CT, IC, AL } = GEO;
+  const box = $('ar'), Wc = box.clientWidth, Hc = box.clientHeight;
+  const kVid = Math.min(2, 1280 / Math.max(Wc, Hc));
+  const kN = .86 * Wc, u = px => px / kN;
+  const S = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+  const rnd = rng(2027);
+  const A = prepararAlvo(AL), H27 = A.H, H27px = H27 * kN;
+  const C = prepararCartao(CT, IC);
+
+  // ---- tipografia ----
+  const razao = razaoCaixaAlta(500);
+  const capV = Math.max(10.5, .135 * H27px), fV = capV / razao, gapV = .3 * H27px;
+  const capH = Math.max(8, .09 * H27px), fH = capH / razao;
+  const plano = nome ? planejarNome(nome.toLocaleUpperCase('pt-BR'), .96 * Wc, .9 * Wc, .45 * H27px, 40 / kVid) : null;
+  const nL = plano ? plano.linhas.length : 0, capN = plano ? plano.cap : 0, entreN = capN * 1.58;
+  const gapN = .36 * H27px, gapH = (nL ? .44 : .5) * H27px;
+  const yBaseV = H27 / 2 + u(gapV), yTopo = yBaseV + u(capV);
+  const basesN = []; for (let i = 0; i < nL; i++) basesN.push(-H27 / 2 - u(gapN + capN + i * entreN));
+  const yUlt = nL ? basesN[nL - 1] : -H27 / 2;
+  const yBaseH = yUlt - u(gapH + capH);
+
+  // atlas de texto: uma faixa por linha (VAMOS BRINDAR, linhas do nome, HORIZONT)
+  const g0 = document.createElement('canvas').getContext('2d');
+  const itens = [];
+  g0.font = `500 ${fV}px ${FONTE}`;
+  const wV = .84 * kN, trV = Math.max(.2 * fV, (wV - largTrack(g0, 'VAMOS BRINDAR', 0)) / 12);
+  itens.push({ grupo: 0, s: 'VAMOS BRINDAR', f: fV, tr: trV, cap: capV, cor: '#E8D5A3', base: yBaseV });
+  if (plano) plano.linhas.forEach((l, i) => itens.push({ grupo: 1, s: l, f: plano.f, tr: plano.tr, cap: capN, cor: '#ECDCB4', base: basesN[i], linha: i }));
+  itens.push({ grupo: 2, s: 'HORIZONT', f: fH, tr: .55 * fH, cap: capH, cor: '#D4B46A', base: yBaseH });
+  let atlasW = 0, atlasH = 0;
+  for (const it of itens) {
+    g0.font = `500 ${it.f}px ${FONTE}`;
+    it.w = largTrack(g0, it.s, it.tr); it.pad = Math.ceil(it.f * .5);
+    it.bw = Math.ceil(it.w + 2 * it.pad); it.bh = Math.ceil(it.cap + 2 * it.pad + it.f * .25);
+    it.y0 = atlasH; atlasH += it.bh + 2; atlasW = Math.max(atlasW, it.bw);
+    // centros das letras (px a partir da esquerda do texto)
+    it.cx = []; let x = 0;
+    for (const ch of it.s) { const w = g0.measureText(ch).width; if (ch !== ' ') it.cx.push(x + w / 2); x += w + it.tr; }
+  }
+  const atlas = document.createElement('canvas'); atlas.width = Math.ceil(atlasW * S); atlas.height = Math.ceil(atlasH * S);
+  const ga = atlas.getContext('2d'); ga.scale(S, S); ga.textBaseline = 'alphabetic';
+  for (const it of itens) {
+    ga.font = `500 ${it.f}px ${FONTE}`;
+    const esc = () => { let x = it.pad; for (const ch of it.s) { ga.fillText(ch, x, it.y0 + it.pad + it.cap); x += ga.measureText(ch).width + it.tr; } };
+    ga.fillStyle = it.cor; ga.shadowColor = 'rgba(10,8,5,.55)'; ga.shadowBlur = 2.5 * S; ga.shadowOffsetY = .5 * S; esc();
+    ga.shadowColor = 'transparent'; esc();
+  }
+
+  // ---- zona do bloco (clareira) e painel ----
+  const mx = u(16), my = u(14);
+  const wN = plano ? Math.max(...itens.filter(i => i.grupo === 1).map(i => u(i.w))) : 0, wH = u(itens[itens.length - 1].w);
+  const baixo0 = nL ? -H27 / 2 - u(gapN) / 2 : -H27 / 2 - u(gapH) / 2;
+  const zonas = [];
+  zonas.push([0, (yTopo + my + baixo0) / 2, Math.max(.5, wV / kN / 2) + mx, (yTopo + my - baixo0) / 2]);
+  let topoZ = baixo0;
+  if (nL) { const b = yUlt - u(gapH) / 2; zonas.push([0, (topoZ + b) / 2, wN / 2 + mx, (topoZ - b) / 2]); topoZ = b; }
+  zonas.push([0, (topoZ + yBaseH - my) / 2, wH / 2 + mx, (topoZ - (yBaseH - my)) / 2]);
+  while (zonas.length < 3) zonas.push([0, 0, -1, -1]);
+  const zTopo = yTopo + my, zBase = yBaseH - my, meiaBloco = Math.max(.5, wN / 2, wH / 2);
+
+  // ---- céu: faixa acima do bloco. Constelações da metade de cima do cartão sobem inteiras para ela;
+  // as da metade de baixo (e os fragmentos da sangria) alimentam o 2027 e o nome. ----
+  const ceuTopo = zTopo + .66;                  // a faixa continua para fora da tela quando o cartão está mais alto
+  const bY0 = zTopo + .035, bY1 = ceuTopo, XM = .6;
+  const ehMinusculo = c => c.segs.length <= 2 && c.len < 140;
+  const LADO = [-1, 1, 1], ROT = [-.07, .03, .1];
+  const comps = C.comps;
+  const ordem = comps.map((c, i) => i).sort((a, b) => comps[b].len - comps[a].len);
+  // empacotador simples de figuras na faixa (sobreposição custa caro; perto da posição natural é melhor)
+  const colocadas = [];
+  const colocar = (w, h, px, py, peso) => {
+    let best = null;
+    for (let iy = 0; iy <= 8; iy++) for (let ix = 0; ix <= 12; ix++) {
+      const x = w >= 2 * XM ? 0 : -XM + w / 2 + (2 * XM - w) * ix / 12, y = bY0 + h / 2 + Math.max(0, bY1 - bY0 - h) * iy / 8;
+      let ov = 0;
+      for (const r of colocadas) { const ox = Math.min(x + w / 2, r[2]) - Math.max(x - w / 2, r[0]), oy = Math.min(y + h / 2, r[3]) - Math.max(y - h / 2, r[1]); if (ox > 0 && oy > 0) ov += ox * oy * r[4]; }
+      const k = ov * 60 * peso + Math.hypot(x - px, (y - py) * 1.4) * .25;
+      if (!best || k < best.k) best = { k, x, y };
+    }
+    colocadas.push([best.x - w / 2, best.y - h / 2, best.x + w / 2, best.y + h / 2, peso]);
+    return best;
+  };
+  // posições de uma figura (nós -> [x, y] relativos ao centróide), escala, espelho e giro
+  const figura = (c, esc, lado, rot) => {
+    const cs = Math.cos(rot), sn = Math.sin(rot), P = new Map();
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const i of c.nos) {
+      const n = C.nos[i], dx = (n.X - c.gx) * lado * esc, dy = (n.Y - c.gy) * esc, x = dx * cs - dy * sn, y = dx * sn + dy * cs;
+      P.set(i, [x, y]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    return { P, w: x1 - x0, h: y1 - y0, ox: (x0 + x1) / 2, oy: (y0 + y1) / 2 };
+  };
+  const needAlvo = A.pts.length + (plano ? plano.linhas.join('').replace(/ /g, '').length : 0);
+  const totLen = comps.reduce((s, c) => s + c.len, 0), metaAlim = Math.min(.5 * totLen, Math.max(900, needAlvo * 6.5));
+  let lenAlim = 0;
+  for (const c of comps) { c.alim = ehMinusculo(c); if (c.alim) lenAlim += c.len; }
+  for (const c of [...comps].sort((a, b) => a.gy - b.gy)) { if (lenAlim >= metaAlim) break; if (!c.alim) { c.alim = true; lenAlim += c.len; } }
+  let iCeu = 0;
+  for (const ci of ordem) {
+    const c = comps[ci], nu = c.gx / .5, nv = c.gy / .2857;
+    c.L = c.alim ? 1 : [1, 2, 0][iCeu++ % 3];
+    const L = CAM[c.L];
+    c.zf = L.zf; c.der = L.der;
+    c.tL = .88 + .45 * c.onda; c.tS = c.tL + .3; c.arco = (rnd() - .5) * .16;
+    if (c.alim) {
+      // sobe para dentro da área do texto, onde se desfaz em estrelas
+      const f = figura(c, 1, 1, 0), sx = nu * .4, sy = (zTopo + zBase) / 2 + nv * .25;
+      for (const [i, [x, y]] of f.P) { C.nos[i].su = sx + x; C.nos[i].sv = sy + y; }
+      continue;
+    }
+    let esc = L.esc; const f0 = figura(c, 1, LADO[c.L], ROT[c.L]);
+    esc = Math.min(esc, (bY1 - bY0) * .8 / Math.max(.01, f0.h), 1.1 / Math.max(.01, f0.w));
+    const f = figura(c, esc, LADO[c.L], ROT[c.L]);
+    const p = colocar(f.w, f.h, nu * XM * .7 * LADO[c.L], bY0 + f.h / 2 + .06, 1);
+    for (const [i, [x, y]] of f.P) { C.nos[i].su = p.x + x - f.ox; C.nos[i].sv = p.y + y - f.oy; }
+  }
+
+  // ---- elementos (estrelas) ----
+  const els = [];
+  const novo = o => { els.push(Object.assign({ alvo: -1, letra: -1, dep: 99, arr: 99, fase: rnd() * 6.283, freq: 1.3 + rnd() * 2.2, pi: -1 }, o)); return els.length - 1; };
+  const elDoNo = new Int32Array(C.nos.length).fill(-1);
+  C.nos.forEach((n, i) => {
+    if (n.c < 0) return;
+    const c = comps[n.c], L = CAM[c.L];
+    const tamCard = Math.max(1.1, .72 * n.r);      // ~ o diâmetro do ponto impresso no cartão visto na tela
+    elDoNo[i] = novo({ tipo: n.real ? 0 : 6, c: n.c, cx: n.X, cy: n.Y, su: n.su, sv: n.sv, tLuz: T_LUZ0 + (T_LUZ1 - T_LUZ0) * n.pd / C.dmax,
+      tamCard, tamCeu: L.tam * (n.r >= 2.6 ? 1.35 : n.r >= 2 ? 1.12 : 1), aCeu: L.a * (.75 + .25 * rnd()) });
+  });
+  // linhas das constelações que alimentam: quebram em estrelas
+  const fontes = [];
+  els.forEach((e, i) => { if (e.tipo === 0 && comps[e.c].alim) fontes.push(i); });
+  let lenA = 0; for (const s of C.segs) if (comps[s.c].alim) lenA += s.len;
+  const passo = Math.min(30, Math.max(5, lenA / Math.max(1, (needAlvo - fontes.length) * 1.1)));
+  for (const s of C.segs) {
+    if (!comps[s.c].alim) continue;
+    const A0 = C.nos[s.a], B0 = C.nos[s.b], m = Math.max(1, Math.round(s.len / passo));
+    for (let k = 1; k < m; k++) {
+      const q = k / m;
+      fontes.push(novo({ tipo: 1, c: s.c, cx: mix(A0.X, B0.X, q), cy: mix(A0.Y, B0.Y, q), su: mix(A0.su, B0.su, q), sv: mix(A0.sv, B0.sv, q), tamCeu: 1.3, aCeu: .8 }));
+    }
+  }
+  while (fontes.length < needAlvo) { const b = els[fontes[Math.floor(rnd() * fontes.length)]]; fontes.push(novo({ ...b, tipo: 1, tamCeu: 1.3, aCeu: .8, fase: rnd() * 6.283 })); }
+  // poeira dourada: sobe do papel e fica no céu, fora da zona do texto
+  const naZona = (x, y, f = 0) => { for (const z of zonas) if (z[2] > 0 && Math.abs(x - z[0]) < z[2] + f && Math.abs(y - z[1]) < z[3] + f) return true; return false; };
+  for (let i = 0; i < 150; i++) {
+    let sx, sy, k = 0;
+    do { sx = (rnd() - .5) * 1.3; sy = mix(zBase - .3, ceuTopo, rnd()); k++; } while (naZona(sx, sy, .03) && k < 30);
+    const [cx, cy] = C.cart(30 + rnd() * 990, 20 + rnd() * 560);
+    novo({ tipo: 2, cx, cy, su: sx, sv: sy, zf: mix(-.6, .25, rnd()), t0: .95 + rnd() * .9, dur: 1.15, a: .28 + rnd() * .4, tam: 1 + rnd() * 1.1, der: .004 + rnd() * .012 });
+  }
+  // eco: céu profundo (as mesmas figuras, espelhadas e menores) que surge ao fundo enquanto as constelações sobem
+  const linhasEco = [];
+  for (const ci of ordem) {
+    const c = comps[ci];
+    if (ehMinusculo(c) || c.segs.length < 4 || linhasEco.length > 40) continue;
+    const nu = c.gx / .5, f0 = figura(c, 1, -1, .15), esc = Math.min(.5, (bY1 - bY0) * .55 / Math.max(.01, f0.h));
+    const f = figura(c, esc, -1, .15), p = colocar(f.w, f.h, -nu * XM * .8, bY0 + (bY1 - bY0) * (.35 + .4 * rnd()), .35);
+    const t0 = 1.7 + .55 * rnd(), id = new Map();
+    for (const [i, [x, y]] of f.P) { const n = C.nos[i]; id.set(i, novo({ tipo: n.real ? 4 : 7, su: p.x + x - f.ox, sv: p.y + y - f.oy, t0, a: .42 + .2 * rnd(), tam: n.r >= 2.6 ? 1.5 : 1.15 })); }
+    for (const k of c.segs) linhasEco.push({ a: id.get(C.segs[k].a), b: id.get(C.segs[k].b), t0 });
+  }
+  // estrela do logo: pulsa uma vez no papel
+  for (let i = 0; i < C.est.length; i += 2) novo({ tipo: 3, cx: C.est[i].X, cy: C.est[i].Y, rho: C.est[i].rho });
+
+  // ---- alvos: 2027 + fileira do nome; casamento fonte -> alvo sem cruzamentos (ordena por x e troca) ----
+  const alvos = [];
+  A.pts.forEach((p, j) => {
+    const k = A.digito[j] < 0 ? 0 : A.digito[j];
+    alvos.push({ x: p[0], y: p[1], t: T_2027 + k * PASSO_DIG + DUR_DIG * A.dist[j] / A.dmax[k], j });
+  });
+  const letras = [];
+  if (plano) {
+    const nomes = itens.filter(i => i.grupo === 1), tot = nomes.reduce((s, i) => s + i.cx.length, 0);
+    const st = Math.min(.075, .95 / Math.max(1, tot - 1));
+    let ant = 0;
+    nomes.forEach((it, li) => {
+      const x0 = -u(it.w) / 2, xs = it.cx.map(c => x0 + u(c));
+      const xL = xs[0], xR = xs[xs.length - 1], t0 = T_NOME + st * ant + .1 * li, D = st * Math.max(0, xs.length - 1);
+      const rowY = it.base + u(it.cap) + u(Math.min(.55 * it.cap, li ? .32 * (entreN - capN) : .45 * gapN));
+      it.rev = [xL, xR, t0, D, rowY];
+      xs.forEach(x => {
+        const tf = t0 + D * (xR - xL > 1e-6 ? (x - xL) / (xR - xL) : 0);
+        letras.push({ x, row: rowY, base: it.base, tf });
+        alvos.push({ x, y: rowY, t: 3.5 + .1 * (x + .5) + .08 * li, letra: letras.length - 1 });
+      });
+      ant += xs.length;
+    });
+  }
+  const NA = alvos.length;
+  const fonteSel = fontes.slice();
+  // fontes em excesso: as que estão mais longe do bloco viram poeira e se apagam
+  fonteSel.sort((a, b) => Math.abs(els[a].sv - (zTopo + zBase) / 2) - Math.abs(els[b].sv - (zTopo + zBase) / 2));
+  const usadas = fonteSel.slice(0, NA);
+  usadas.sort((a, b) => els[a].su - els[b].su);
+  const ordA = alvos.map((_, i) => i).sort((a, b) => alvos[a].x - alvos[b].x);
+  const par = new Array(NA); ordA.forEach((ai, k) => { par[ai] = usadas[k]; });
+  const custo = (ai, ei) => { const e = els[ei], a = alvos[ai]; return (e.su - a.x) ** 2 + (e.sv - a.y) ** 2; };
+  for (let passada = 0; passada < 6; passada++) {
+    let mudou = false;
+    for (let i = 0; i < NA; i++) for (let j = i + 1; j < NA; j++) {
+      if (custo(i, par[j]) + custo(j, par[i]) < custo(i, par[i]) + custo(j, par[j]) - 1e-9) { const x = par[i]; par[i] = par[j]; par[j] = x; mudou = true; }
+    }
+    if (!mudou) break;
+  }
+  const elAlvo = new Int32Array(A.pts.length).fill(-1);
+  for (let ai = 0; ai < NA; ai++) {
+    const e = els[par[ai]], a = alvos[ai], c = comps[e.c];
+    e.arr = a.t; e.dep = Math.max(c.tS + .3, a.t - VOO);
+    if (a.letra >= 0) { e.letra = a.letra; e.ax = a.x; e.ay = a.y; }
+    else { e.alvo = a.j; e.ax = a.x; e.ay = a.y; e.pr = A.princ.has(a.j); elAlvo[a.j] = par[ai]; }
+  }
+  // desfazer: as linhas de cada constelação que alimenta se apagam quando sai a primeira estrela
+  for (const c of comps) c.tU = c.alim ? c.tS + .2 : 99;
+  for (const e of els) if ((e.alvo >= 0 || e.letra >= 0) && e.c !== undefined) { const c = comps[e.c]; c.tU = Math.min(c.tU, Math.max(c.tS + .12, e.dep - .12)); }
+
+  // ---- buffers de pontos ----
+  const vis = []; els.forEach((e, i) => { if (e.tipo !== 6 && e.tipo !== 7) { e.pi = vis.length; vis.push(i); } });
+  const NP = vis.length;
+  const gP = new THREE.BufferGeometry();
+  const pPos = new Float32Array(NP * 3), pSize = new Float32Array(NP), pA = new Float32Array(NP), pClaro = new Float32Array(NP), pHalo = new Float32Array(NP), pCeu = new Float32Array(NP);
+  vis.forEach((i, k) => { const e = els[i]; pCeu[k] = e.tipo === 2 ? 2 : (e.tipo === 4 || (e.tipo === 0 && !comps[e.c].alim)) ? 1 : 0; });
+  const din = (g, nomeA, arr, k) => { const a = new THREE.BufferAttribute(arr, k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(nomeA, a); return a; };
+  din(gP, 'position', pPos, 3); din(gP, 'aSize', pSize, 1); din(gP, 'aA', pA, 1); din(gP, 'aClaro', pClaro, 1); din(gP, 'aHalo', pHalo, 1);
+  gP.setAttribute('aCeu', new THREE.BufferAttribute(pCeu, 1));
+  const uni = { uPR: { value: 1 }, uRes: { value: new THREE.Vector2(1, 1) }, uZ0: { value: new THREE.Vector4() }, uZ1: { value: new THREE.Vector4() }, uZ2: { value: new THREE.Vector4() },
+    uZK: { value: 0 }, uZR: { value: 12 }, uZF: { value: 14 }, uSombra: { value: 0 }, uPainel: { value: new THREE.Vector4() }, uPainelA: { value: 0 }, uPainelR: { value: 20 }, uConf: { value: CONF ? 1 : 0 }, uFrente: { value: 0 }, uLuz: { value: 1 } };
+  const pontos = new THREE.Points(gP, new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VS_PONTOS, fragmentShader: FS_PONTOS, ...blendPM() }));
+  pontos.frustumCulled = false; pontos.renderOrder = 3;
+
+  // ---- buffers de linhas: impressas (sobem), eco, 2027 ----
+  const linhasC = C.segs.map(s => ({ a: elDoNo[s.a], b: elDoNo[s.b], c: s.c, dA: C.nos[s.a].pd, dB: C.nos[s.b].pd, len: s.len }));
+  const linhas27 = A.segs.filter(([i, j]) => elAlvo[i] >= 0 && elAlvo[j] >= 0).map(([i, j]) => {
+    const ti = els[elAlvo[i]].arr, tj = els[elAlvo[j]].arr;
+    return ti <= tj ? { a: i, b: j, ta: ti, tb: tj } : { a: j, b: i, ta: tj, tb: ti };
+  });
+  const NQ = linhasC.length + linhasEco.length + linhas27.length;
+  const gL = new THREE.BufferGeometry();
+  const lP0 = new Float32Array(NQ * 12), lP1 = new Float32Array(NQ * 12), lEst = new Float32Array(NQ * 16), lPD = new Float32Array(NQ * 12), lVis = new Float32Array(NQ * 16), lCol = new Float32Array(NQ * 12);
+  const idx = new Uint16Array(NQ * 6);
+  for (let q = 0; q < NQ; q++) {
+    const tipo = q < linhasC.length ? 1 : 0;
+    const ceu = q < linhasC.length ? (comps[linhasC[q].c].alim ? 0 : 1) : q < linhasC.length + linhasEco.length ? 1 : 0;
+    for (let v = 0; v < 4; v++) {
+      lEst.set([v & 1 ? 1 : -1, v >> 1, tipo, ceu], (q * 4 + v) * 4);
+      if (tipo) lPD.set([linhasC[q].dA, linhasC[q].dB, linhasC[q].len], (q * 4 + v) * 3);
+    }
+    idx.set([0, 1, 2, 2, 1, 3].map(i => q * 4 + i), q * 6);
+  }
+  gL.setIndex(new THREE.BufferAttribute(idx, 1));
+  gL.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NQ * 12), 3));
+  din(gL, 'aP0', lP0, 3); din(gL, 'aP1', lP1, 3); din(gL, 'aVis', lVis, 4); din(gL, 'aCol', lCol, 3);
+  gL.setAttribute('aEst', new THREE.BufferAttribute(lEst, 4)); gL.setAttribute('aPD', new THREE.BufferAttribute(lPD, 3));
+  const linhas = new THREE.Mesh(gL, new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VS_LINHAS, fragmentShader: FS_LINHAS, ...blendPM() }));
+  linhas.frustumCulled = false; linhas.renderOrder = 2;
+
+  // ---- grupo da formação (matriz = enquadramento do quadro): painel + textos ----
+  const forma = new THREE.Group(); forma.matrixAutoUpdate = false;
+  const pv = { c: [0, (zTopo + zBase) / 2], h: [meiaBloco + mx + u(10), (zTopo - zBase) / 2 + u(10)] };
+  const veu = new THREE.Mesh(new THREE.PlaneGeometry(2 * pv.h[0] + .3, 2 * pv.h[1] + .3), new THREE.ShaderMaterial({
+    uniforms: { uA: { value: 0 }, uC: { value: new THREE.Vector2(0, 0) }, uH: { value: new THREE.Vector2(pv.h[0], pv.h[1]) }, uR: { value: .09 }, uF: { value: .075 }, uK: { value: 0 } },
+    vertexShader: VS_PLANO, fragmentShader: FS_VEU, ...blendPM() }));
+  veu.position.set(pv.c[0], pv.c[1], -.002); veu.renderOrder = 1; veu.frustumCulled = false; forma.add(veu);
+  // textos: um quad por linha, uma única chamada
+  const tex = new THREE.CanvasTexture(atlas); tex.premultiplyAlpha = true; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+  const NT = itens.length, tPos = new Float32Array(NT * 12), tUv = new Float32Array(NT * 8), tG = new Float32Array(NT * 16), tR = new Float32Array(NT * 16), tIdx = new Uint16Array(NT * 6);
+  itens.forEach((it, k) => {
+    const x0 = -u(it.bw) / 2, x1 = u(it.bw) / 2, yT = it.base + u(it.cap + it.pad), yB = yT - u(it.bh);
+    const u0 = 0, u1 = it.bw * S / atlas.width, v0 = 1 - (it.y0 + it.bh) * S / atlas.height, v1 = 1 - it.y0 * S / atlas.height;
+    const xs = [x0, x1, x0, x1], ys = [yB, yB, yT, yT], us = [u0, u1, u0, u1], vs = [v0, v0, v1, v1];
+    for (let v = 0; v < 4; v++) {
+      tPos.set([xs[v], ys[v], 0], (k * 4 + v) * 3); tUv.set([us[v], vs[v]], (k * 4 + v) * 2);
+      tG.set([it.grupo, it.rev ? it.rev[0] : 0, it.rev ? it.rev[1] : 0, 0], (k * 4 + v) * 4);
+      tR.set(it.rev ? [it.rev[4], it.base, it.rev[2], it.rev[3]] : [0, 0, 0, 0], (k * 4 + v) * 4);
+    }
+    tIdx.set([0, 1, 2, 2, 1, 3].map(i => k * 4 + i), k * 6);
+  });
+  const gT = new THREE.BufferGeometry();
+  gT.setAttribute('position', new THREE.BufferAttribute(tPos, 3)); gT.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));
+  gT.setAttribute('aG', new THREE.BufferAttribute(tG, 4)); gT.setAttribute('aR', new THREE.BufferAttribute(tR, 4)); gT.setIndex(new THREE.BufferAttribute(tIdx, 1));
+  const uniT = { uMap: { value: tex }, uT: { value: 0 }, uAV: { value: 0 }, uAH: { value: 0 }, uQueda: { value: QUEDA } };
+  const textos = new THREE.Mesh(gT, new THREE.ShaderMaterial({ uniforms: uniT, vertexShader: VS_TEXTO, fragmentShader: FS_TEXTO, ...blendPM() }));
+  textos.renderOrder = 4; textos.frustumCulled = false; forma.add(textos);
+
+  const raiz = new THREE.Group(); raiz.add(linhas); raiz.add(pontos); raiz.add(forma);
+  scene.add(raiz);
+  return {
+    raiz, forma, pontos, linhas, textos, veu, uni, uniT, tex, els, comps, vis, linhasC, linhasEco, linhas27, elAlvo, letras, A,
+    pPos, pSize, pA, pClaro, pHalo, gP, lP0, lP1, lVis, lCol, gL, NQ,
+    zonas, zTopo, zBase, yTopo, yBase: yBaseH, meiaBloco, baixo0, H27, dmax: C.dmax, tLuzFim: Math.max(1.15, T_LUZ0 + (T_LUZ1 - T_LUZ0) * C.dTot / C.dmax + .2), pv,
+    PE: new Float32Array(els.length * 3), F: null, zk: [uni.uZ0.value, uni.uZ1.value, uni.uZ2.value], luz: null, tLuz: -9, veuA: 0,
+    contagem: { particulas: NP, quads: NQ, alvo: A.pts.length, letras: letras.length, nome: plano ? plano.linhas : null, capNomeVideo: Math.round(capN * kVid), cap2027Video: Math.round(H27px * kVid) }
+  };
+}
+
+// ---------------------------------------------------------------- pose do cartão e enquadramento
+const pose = { ok: false, tau: .05, visAnt: true, pos: null, q: null, s: null };
+let Mpap, Mlento, _p, _q, _s, _V, _pl, _ql, _sl;
+function iniciarScratch() {
+  Mpap = new THREE.Matrix4(); Mlento = new THREE.Matrix4();
+  _p = new THREE.Vector3(); _q = new THREE.Quaternion(); _s = new THREE.Vector3(); _V = new THREE.Vector3();
+  pose.pos = new THREE.Vector3(); pose.q = new THREE.Quaternion(); pose.s = new THREE.Vector3();
+  _pl = new THREE.Vector3(); _ql = new THREE.Quaternion(); _sl = new THREE.Vector3();
+}
+// pose no papel: segue o cartão de perto; quando ele some e volta, desliza ~0,3 s em vez de saltar.
+// pose lenta (0,3 s) para o enquadramento da formação.
+function atualizarPose(dt) {
+  const vis = anchor.visible;
+  (vis ? anchor.group.matrix : ultima).decompose(_p, _q, _s);
+  if (!pose.ok) { pose.pos.copy(_p); pose.q.copy(_q); pose.s.copy(_s); _pl.copy(_p); _ql.copy(_q); _sl.copy(_s); pose.ok = true; }
+  else {
+    if (vis && !pose.visAnt) pose.tau = .3;
+    pose.tau = Math.max(.05, pose.tau - dt * .5);
+    const a = 1 - Math.exp(-dt / pose.tau);
+    pose.pos.lerp(_p, a); pose.q.slerp(_q, a); pose.s.lerp(_s, a);
+    const b = 1 - Math.exp(-dt / .3);
+    _pl.lerp(pose.pos, b); _ql.slerp(pose.q, b); _sl.lerp(pose.s, b);
+  }
+  pose.visAnt = vis;
+  Mpap.compose(pose.pos, pose.q, pose.s);
+  Mlento.compose(_pl, _ql, _sl);
+}
+const CANTOS = [-.5, 300 / 1050, .5, 300 / 1050, -.5, -300 / 1050, .5, -300 / 1050];
+// Formação de frente para a câmera: 2027 com 0,86 da largura, bloco entre 11% e 84% da altura, logo acima do
+// cartão quando couber (senão abaixo, senão por cima). Recalculado a cada quadro e suavizado.
+function enquadrar(e, dt) {
+  const W = e.W, H = e.H;
+  let topo = Infinity, base = -Infinity;
+  for (let i = 0; i < 8; i += 2) {
+    _V.set(CANTOS[i], CANTOS[i + 1], 0).applyMatrix4(Mlento).project(camera);
+    const py = (1 - _V.y) / 2 * H; if (py < topo) topo = py; if (py > base) base = py;
+  }
+  _V.set(0, 0, 0).applyMatrix4(Mlento);
+  const dC = Math.max(.02, -_V.z);
+  const hU = e.yTopo - e.yBase;
+  let kpx = Math.min(.86 * W, .73 * H / hU, .47 * W / e.meiaBloco);
+  const hB = hU * kpx, gap = .035 * H, lo = .11 * H, hi = .84 * H;
+  let topoB;
+  if (topo - gap - hB >= lo) topoB = Math.min(topo - gap - hB, hi - hB);
+  else if (base + gap + hB <= hi) topoB = base + gap;
+  else topoB = Math.max(lo, Math.min(hi - hB, topo - gap - hB));
+  const cy = topoB + e.yTopo * kpx, d = dC * .95;
+  if (!e.F) e.F = { kpx, cy, d, cx: W / 2, x: 0, y: 0, z: 0, k: 1 };
+  else { const a = 1 - Math.exp(-dt * 2.5); e.F.kpx += (kpx - e.F.kpx) * a; e.F.cy += (cy - e.F.cy) * a; e.F.d += (d - e.F.d) * a; }
+  const F = e.F, wpp = 2 * F.d * Math.tan(camera.fov * Math.PI / 360) / H;
+  F.cx = W / 2; F.x = 0; F.y = (H / 2 - F.cy) * wpp; F.z = -F.d; F.k = F.kpx * wpp;
+  e.forma.matrix.set(F.k, 0, 0, F.x, 0, F.k, 0, F.y, 0, 0, F.k, F.z, 0, 0, 0, 1);
+  e.forma.matrixWorldNeedsUpdate = true;
+}
+
+// brilho médio do vídeo atrás do bloco (0..1): decide véu e sombras
+let amostra = null;
+function luzDoFundo(x, y, w, h) {
+  try {
+    if (!amostra) { amostra = document.createElement('canvas'); amostra.width = amostra.height = 16; amostra.g = amostra.getContext('2d', { willReadFrequently: true }); }
+    const v = mindar.video; if (!v.videoWidth) return null;
+    const vr = v.getBoundingClientRect(), box = $('ar').getBoundingClientRect();
+    const sx = v.videoWidth / vr.width, sy = v.videoHeight / vr.height;
+    const x0 = Math.max(0, (x + box.left - vr.left) * sx), y0 = Math.max(0, (y + box.top - vr.top) * sy);
+    const ww = Math.min(v.videoWidth - x0, w * sx), hh = Math.min(v.videoHeight - y0, h * sy);
+    if (ww < 4 || hh < 4) return null;
+    amostra.g.drawImage(v, x0, y0, ww, hh, 0, 0, 16, 16);
+    const d = amostra.g.getImageData(0, 0, 16, 16).data; let s = 0;
+    for (let i = 0; i < d.length; i += 4) s += .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2];
+    return s / 256 / 255;
+  } catch (err) { return null; }
+}
+
+// ---------------------------------------------------------------- atualização por quadro (sem alocação)
+const R = new Float64Array(9), TMP = new Float64Array(3), COR = [0, 0, 0];
+function xfM(m, x, y, z, out, o) {
+  const e = m.elements;
+  out[o] = e[0] * x + e[4] * y + e[8] * z + e[12];
+  out[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+  out[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+}
+function formMundo(F, u, v, out, o) { out[o] = F.x + u * F.k; out[o + 1] = F.y + v * F.k; out[o + 2] = F.z; }
+function ceuMundo(F, u, v, zf, out, o) {
+  const s = 1 - zf;
+  const X = (F.x + u * F.k) * s, Y = (F.y + v * F.k) * s, Z = F.z * s;
+  const dx = X - F.x, dy = Y - F.y, dz = Z - F.z;
+  out[o] = F.x + R[0] * dx + R[1] * dy + R[2] * dz;
+  out[o + 1] = F.y + R[3] * dx + R[4] * dy + R[5] * dz;
+  out[o + 2] = F.z + R[6] * dx + R[7] * dy + R[8] * dz;
+}
+function mixCor(c1, c2, k) { COR[0] = mix(c1[0], c2[0], k); COR[1] = mix(c1[1], c2[1], k); COR[2] = mix(c1[2], c2[2], k); return COR; }
+function alvoLetra(e, F, l, t, out, o) {
+  const p = easeIO(clamp01((t - l.tf) / QUEDA));
+  formMundo(F, l.x, mix(l.row, l.base - .006, p), out, o);
+}
+let qd = 0;
+function quad(e, x0, y0, z0, x1, y1, z1, w, c, a, glow) {
+  const P0 = e.lP0, P1 = e.lP1, V = e.lVis, Cc = e.lCol;
+  for (let v = 0; v < 4; v++) {
+    const o3 = (qd * 4 + v) * 3, o4 = (qd * 4 + v) * 4;
+    P0[o3] = x0; P0[o3 + 1] = y0; P0[o3 + 2] = z0; P1[o3] = x1; P1[o3 + 1] = y1; P1[o3 + 2] = z1;
+    Cc[o3] = c[0]; Cc[o3 + 1] = c[1]; Cc[o3 + 2] = c[2];
+    V[o4] = w; V[o4 + 1] = a; V[o4 + 2] = glow;
+  }
+  qd++;
+}
+
+function atualizarEfeito(t, dt) {
+  const e = efeito;
+  atualizarPose(dt);
+  enquadrar(e, dt);
+  const F = e.F, els = e.els, PE = e.PE, comps = e.comps;
+  const tc = CONF ? 0 : t;
+  // céu gira devagar em torno do 2027 (as camadas a profundidades diferentes dão a paralaxe)
+  const gg = sstep(2.2, 8.6, t), yaw = .13 * gg, roll = .03 * gg;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cr = Math.cos(roll), sr = Math.sin(roll);
+  R[0] = cy * cr; R[1] = -cy * sr; R[2] = sy; R[3] = sr; R[4] = cr; R[5] = 0; R[6] = -sy * cr; R[7] = sy * sr; R[8] = cy;
+  // varredura única de brilho no 2027 (unidades da formação)
+  const varre = t > 3.62 && t < 4.4 ? mix(-.62, .62, easeIO(clamp01((t - 3.66) / .6))) : -9;
+
+  // ---- posições ----
+  for (let i = 0; i < els.length; i++) {
+    const el = els[i], o = i * 3, tp = el.tipo;
+    if (tp === 3) { xfM(Mpap, el.cx, el.cy, .0008, PE, o); continue; }
+    if (tp === 2) {
+      const k = easeIO(clamp01((tc - el.t0) / el.dur));
+      xfM(Mpap, el.cx, el.cy, 0, PE, o);
+      if (k > 0) {
+        ceuMundo(F, el.su, el.sv + el.der * Math.max(0, t - 2), el.zf, TMP, 0);
+        const ar = 4 * k * (1 - k) * .05 * F.k;
+        PE[o] = mix(PE[o], TMP[0], k); PE[o + 1] = mix(PE[o + 1], TMP[1], k) + ar; PE[o + 2] = mix(PE[o + 2], TMP[2], k);
+      }
+      continue;
+    }
+    if (tp === 4 || tp === 7) {
+      const k = sstep(el.t0, el.t0 + 1.3, t);
+      ceuMundo(F, el.su, el.sv + .005 * Math.max(0, t - 2), mix(-1.3, -.6, k), PE, o);
+      continue;
+    }
+    // constelação (nó, amostra): papel -> descola -> céu; se alimenta: voa até o alvo
+    const c = comps[el.c];
+    const kl = easeIO(clamp01((tc - c.tL) / DL)), ks = easeIO(clamp01((tc - c.tS) / DS));
+    const lx = c.gx + (el.cx - c.gx) * (1 + .05 * kl), ly = c.gy + (el.cy - c.gy) * (1 + .05 * kl);
+    xfM(Mpap, lx, ly, ALT * kl, PE, o);
+    if (ks > 0) {
+      ceuMundo(F, el.su, el.sv + (c.alim ? 0 : c.der * Math.max(0, t - c.tS - DS)), c.zf, TMP, 0);
+      const ar = 4 * ks * (1 - ks) * c.arco * F.k;
+      PE[o] = mix(PE[o], TMP[0], ks) + ar; PE[o + 1] = mix(PE[o + 1], TMP[1], ks); PE[o + 2] = mix(PE[o + 2], TMP[2], ks);
+    }
+    if ((el.alvo >= 0 || el.letra >= 0) && tc > el.dep) {
+      const kf = easeIO(clamp01((t - el.dep) / (el.arr - el.dep)));
+      if (el.letra >= 0) alvoLetra(el, F, e.letras[el.letra], t, TMP, 0);
+      else formMundo(F, el.ax, el.ay, TMP, 0);
+      const ar = 4 * kf * (1 - kf) * .05 * F.k;
+      PE[o] = mix(PE[o], TMP[0], kf); PE[o + 1] = mix(PE[o + 1], TMP[1], kf) + ar; PE[o + 2] = mix(PE[o + 2], TMP[2], kf) + ar * .6;
+    }
+  }
+
+  // ---- estrelas ----
+  const vis = e.vis;
+  for (let k = 0; k < vis.length; k++) {
+    const i = vis[k], el = els[i], o = i * 3, tp = el.tipo;
+    let a = 0, tam = 1, claro = 0, halo = .4;
+    if (tp === 3) {           // logo: um pulso que sai do centro e chega às pontas
+      const ph = tc - (.03 + .17 * el.rho);
+      a = CONF ? .9 : .85 * Math.exp(-(ph / .08) * (ph / .08)) + .22 * sstep(.02, .1, t) * (1 - sstep(.28, .6, t));
+      tam = 1; claro = clamp01(.4 + a); halo = .25;
+    } else if (tp === 2) {    // poeira
+      a = el.a * sstep(el.t0, el.t0 + .35, tc) * (.65 + .35 * Math.sin(t * el.freq + el.fase));
+      tam = el.tam; claro = .2; halo = .3;
+    } else if (tp === 4) {    // eco (céu profundo)
+      a = el.a * sstep(el.t0, el.t0 + .8, t) * (.75 + .25 * Math.sin(t * el.freq + el.fase));
+      tam = el.tam; claro = .05; halo = .2;
+    } else {
+      const c = comps[el.c], L = CAM[c.L];
+      const ks = easeIO(clamp01((tc - c.tS) / DS));
+      if (tp === 0) {
+        const lit = CONF ? 1 : sstep(el.tLuz - .02, el.tLuz + .06, t), fl = CONF ? 0 : gauss((t - el.tLuz - .05) / .1);
+        a = .92 * lit; tam = el.tamCard * (1 + .8 * fl); claro = .25 + .45 * fl; halo = .4;
+      } else {                // amostra: aparece quando a linha se desfaz
+        a = .9 * sstep(c.tU, c.tU + .25, tc); tam = 1.5; claro = .3; halo = .4;
+      }
+      if (ks > 0) { a = mix(a, el.aCeu, ks); tam = mix(tam, el.tamCeu, ks); claro = mix(claro, .1, ks); a *= 1 - .22 * ks * (.5 + .5 * Math.sin(t * el.freq + el.fase)); }
+      if (el.alvo >= 0 && tc > el.dep) {
+        const kf = easeIO(clamp01((t - el.dep) / (el.arr - el.dep))), pr = el.pr;
+        a = mix(Math.max(a, .75), pr ? 1 : .88, kf); tam = mix(Math.max(tam, 1.6), pr ? 3.8 : 1.75, kf); halo = mix(halo, pr ? .75 : .38, kf); claro = mix(Math.max(claro, .3), pr ? .3 : .1, kf);
+        const fl = gauss((t - el.arr) / .09);
+        tam *= 1 + (pr ? .6 : .45) * fl; claro += .45 * fl;
+        const fx = varre > -5 ? gauss((el.ax - varre) / .065) : 0;
+        a += .25 * fx; tam *= 1 + .45 * fx; halo += .35 * fx; claro = Math.max(claro, fx);
+        if (t > 4.4) { const tw = .5 + .5 * Math.sin(t * el.freq + el.fase); a *= pr ? 1 - .1 * tw : 1 - .22 * tw; }
+      } else if (el.letra >= 0 && tc > el.dep) {
+        const l = e.letras[el.letra], kf = easeIO(clamp01((t - el.dep) / (el.arr - el.dep)));
+        a = mix(Math.max(a, .6), 1, kf); tam = mix(tam, 3.3, kf); halo = mix(halo, .85, kf); claro = mix(claro, .4, kf);
+        if (t > el.arr && t < l.tf) { const tw = .5 + .5 * Math.sin(t * 4.2 + el.fase); a *= 1 - .15 * tw; tam *= 1 - .12 * tw; }
+        const tPouso = l.tf + QUEDA, fl = gauss((t - tPouso) / .11);
+        if (t > l.tf) { const q = clamp01((t - l.tf) / QUEDA); claro = Math.max(claro, .35 + .4 * q); tam *= 1 + .15 * q + .6 * fl; halo += .25 * fl; }
+        a *= 1 - sstep(tPouso + .05, tPouso + .55, t); tam *= 1 - .45 * sstep(tPouso + .05, tPouso + .55, t);
+      } else if (c.alim) {
+        a *= 1 - sstep(c.tU + .25, c.tU + .85, tc);   // sobrou: apaga devagar
+      }
+    }
+    e.pPos[k * 3] = PE[o]; e.pPos[k * 3 + 1] = PE[o + 1]; e.pPos[k * 3 + 2] = PE[o + 2];
+    e.pSize[k] = tam; e.pA[k] = a; e.pClaro[k] = claro; e.pHalo[k] = halo;
+  }
+  const ga = e.gP.attributes;
+  ga.position.needsUpdate = true; ga.aSize.needsUpdate = true; ga.aA.needsUpdate = true; ga.aClaro.needsUpdate = true; ga.aHalo.needsUpdate = true;
+
+  // ---- linhas ----
+  qd = 0;
+  for (let q = 0; q < e.linhasC.length; q++) {
+    const l = e.linhasC[q], c = comps[l.c], L = CAM[c.L];
+    const ks = easeIO(clamp01((tc - c.tS) / DS));
+    let a = mix(.72, L.aL, ks);
+    if (c.alim) a *= 1 - sstep(c.tU, c.tU + .35, tc);
+    const oa = l.a * 3, ob = l.b * 3;
+    quad(e, PE[oa], PE[oa + 1], PE[oa + 2], PE[ob], PE[ob + 1], PE[ob + 2], CONF ? .8 : mix(1.05, L.larg, ks), mixCor(C_CLARO, L.corL, ks), CONF ? 1 : a, mix(.28, L.glow, ks));
+  }
+  for (let q = 0; q < e.linhasEco.length; q++) {
+    const l = e.linhasEco[q], oa = l.a * 3, ob = l.b * 3;
+    quad(e, PE[oa], PE[oa + 1], PE[oa + 2], PE[ob], PE[ob + 1], PE[ob + 2], .75, C_OURO, .24 * sstep(l.t0 + .2, l.t0 + 1, t), 0);
+  }
+  for (let q = 0; q < e.linhas27.length; q++) {
+    const l = e.linhas27[q], pa = e.A.pts[l.a], pb = e.A.pts[l.b];
+    const pr = clamp01((t - l.ta) / Math.max(.05, l.tb - l.ta)), pe = easeOut(pr);
+    formMundo(F, pa[0], pa[1], TMP, 0);
+    const x0 = TMP[0], y0 = TMP[1], z0 = TMP[2];
+    formMundo(F, mix(pa[0], pb[0], pe), mix(pa[1], pb[1], pe), TMP, 0);
+    const xm = (pa[0] + pb[0]) / 2, fx = varre > -5 ? gauss((xm - varre) / .065) : 0;
+    const a = CONF ? 0 : (pr > 0 ? .84 * sstep(0, .2, pr) : 0) + .2 * fx;
+    quad(e, x0, y0, z0, TMP[0], TMP[1], TMP[2], 1.4 + .3 * fx, mixCor(C_CLARO, C_MARFIM, fx), a, .26 + .4 * fx);
+  }
+  const gl = e.gL.attributes;
+  gl.aP0.needsUpdate = true; gl.aP1.needsUpdate = true; gl.aVis.needsUpdate = true; gl.aCol.needsUpdate = true;
+
+  // ---- uniforms: luz das linhas, clareira, fundo claro, painel, textos ----
+  const U = e.uni;
+  U.uPR.value = renderer.getPixelRatio(); renderer.getDrawingBufferSize(U.uRes.value);
+  U.uFrente.value = CONF ? 1e9 : (t - T_LUZ0) / (T_LUZ1 - T_LUZ0) * e.dmax;
+  U.uLuz.value = t < e.tLuzFim || CONF ? 1 : 0;
+  for (let z = 0; z < 3; z++) { const r = e.zonas[z]; e.zk[z].set(F.cx + r[0] * F.kpx, F.cy - r[1] * F.kpx, r[2] * F.kpx, r[3] * F.kpx); }
+  U.uZK.value = CONF ? 0 : sstep(2.1, 2.45, t);
+  if (t - e.tLuz > .33) {
+    e.tLuz = t;
+    const z0 = e.zonas[0], hw = (e.meiaBloco + .05) * F.kpx;
+    const l = luzDoFundo(F.cx - hw, F.cy - (e.zTopo) * F.kpx, 2 * hw, (e.zTopo - e.zBase) * F.kpx);
+    if (l != null) e.luz = e.luz == null ? l : e.luz + (l - e.luz) * .5;
+  }
+  const claroF = sstep(.36, .8, e.luz ?? .3);
+  U.uSombra.value = CONF ? 0 : claroF;
+  const vu = e.veu.material.uniforms;
+  vu.uA.value = CONF ? 0 : .9 * claroF * sstep(2.2, 2.45, t);
+  vu.uK.value = easeOut(clamp01((t - 2.2) / .6));
+  const baixoV = mix(e.baixo0 - .03, e.zBase - .02, sstep(3.3, 3.95, t)), pk = vu.uK.value;
+  vu.uC.value.set(0, (e.zTopo + .03 + baixoV) / 2 - e.pv.c[1]); vu.uH.value.set(e.pv.h[0], (e.zTopo + .03 - baixoV) / 2);
+  U.uPainel.value.set(F.cx, F.cy - (e.zTopo + .03 + baixoV) / 2 * F.kpx, e.pv.h[0] * mix(.7, 1, pk) * F.kpx, (e.zTopo + .03 - baixoV) / 2 * mix(.45, 1, pk) * F.kpx);
+  U.uPainelA.value = CONF ? 0 : sstep(2.2, 2.45, t); U.uPainelR.value = .09 * F.kpx;
+  const ut = e.uniT;
+  ut.uT.value = t; ut.uAV.value = CONF ? 0 : sstep(3.55, 4.05, t); ut.uAH.value = CONF ? 0 : sstep(4.75, 5.2, t);
+  if (CONF) ut.uT.value = -9;
+}
+
+// ---------------------------------------------------------------- montagem com nova tentativa
+function tentarMontar() {
+  tentativas++;
+  try {
+    const box = $('ar');
+    efeito = montarEfeito();
+    efeito.W = box.clientWidth; efeito.H = box.clientHeight;
+    efeito.raiz.visible = true;
+    try { renderer.compile(scene, camera); renderer.initTexture(efeito.tex); } catch (e) { /* compila no 1º quadro */ }
+    efeito.raiz.visible = ativo;
+    return true;
+  } catch (e) {
+    console.error(e);
+    if (efeito && efeito.raiz) scene.remove(efeito.raiz);
+    efeito = null; proximaTentativa = performance.now() + 400;
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------- gravação e compartilhamento
+let compR = null;
 function prepararComposicao() {
   const box = $('ar').getBoundingClientRect();
   const k = Math.min(Math.min(2, window.devicePixelRatio || 1), 1280 / Math.max(box.width, box.height));
   comp = document.createElement('canvas');
   comp.width = Math.round(box.width * k / 2) * 2; comp.height = Math.round(box.height * k / 2) * 2;
   ctx = comp.getContext('2d');
+  medirComposicao();
+}
+function medirComposicao() {
+  const box = $('ar').getBoundingClientRect(), k = comp.width / box.width;
+  const vr = mindar.video.getBoundingClientRect(), cr = renderer.domElement.getBoundingClientRect();
+  compR = [(vr.left - box.left) * k, (vr.top - box.top) * k, vr.width * k, vr.height * k, (cr.left - box.left) * k, (cr.top - box.top) * k, cr.width * k, cr.height * k];
 }
 function desenharComposicao() {
-  const box = $('ar').getBoundingClientRect(), k = comp.width / box.width;
-  const v = mindar.video, vr = v.getBoundingClientRect(), cr = renderer.domElement.getBoundingClientRect();
+  const r = compR;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, comp.width, comp.height);
-  ctx.drawImage(v, (vr.left - box.left) * k, (vr.top - box.top) * k, vr.width * k, vr.height * k);
-  ctx.drawImage(renderer.domElement, (cr.left - box.left) * k, (cr.top - box.top) * k, cr.width * k, cr.height * k);
+  ctx.drawImage(mindar.video, r[0], r[1], r[2], r[3]);
+  ctx.drawImage(renderer.domElement, r[4], r[5], r[6], r[7]);
 }
 function tipoVideo() {
   const op = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
   return op.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
 }
 function iniciarGravacao() {
-  prepararComposicao();
-  const stream = comp.captureStream(30), tipo = tipoVideo();
-  try { gravador = new MediaRecorder(stream, tipo ? { mimeType: tipo, videoBitsPerSecond: 6e6 } : undefined); }
-  catch (e) { gravador = new MediaRecorder(stream); }
-  pedacos = [];
-  gravador.ondataavailable = ev => ev.data.size && pedacos.push(ev.data);
-  gravador.onstop = finalizar;
-  gravador.start(250); gravando = true;
   $('rec').style.display = 'block'; $('dica').style.display = 'none'; $('mira').style.display = 'none';
-  setTimeout(() => { gravando = false; gravador.state !== 'inactive' && gravador.stop(); }, DURACAO);
+  try {
+    prepararComposicao();
+    const stream = comp.captureStream(30), tipo = tipoVideo();
+    try { gravador = new MediaRecorder(stream, tipo ? { mimeType: tipo, videoBitsPerSecond: 6e6 } : undefined); }
+    catch (e) { gravador = new MediaRecorder(stream); }
+    pedacos = [];
+    gravador.ondataavailable = ev => { if (ev.data && ev.data.size) pedacos.push(ev.data); };
+    gravador.onstop = () => { gravFim = performance.now(); finalizar(); };
+    gravador.start(250); gravando = true; gravIni = performance.now();
+  } catch (e) { console.error(e); gravador = null; }
+  timerFim = setTimeout(() => { gravando = false; if (gravador && gravador.state !== 'inactive') gravador.stop(); else finalizar(); }, DUR_GRAV);
 }
 function finalizar() {
   $('rec').style.display = 'none';
-  const tipo = (gravador.mimeType || 'video/mp4').split(';')[0], ext = tipo.includes('mp4') ? 'mp4' : 'webm';
-  const blob = new Blob(pedacos, { type: tipo });
-  arquivo = new File([blob], `horizont-2027.${ext}`, { type: tipo });
-  $('preview').src = URL.createObjectURL(blob);
+  try { mindar.stop(); } catch (e) { /* já parado */ }
+  renderer.setAnimationLoop(null);
+  const pv = $('preview');
+  if (gravador && pedacos.length) {
+    const tipo = (gravador.mimeType || 'video/mp4').split(';')[0], ext = tipo.includes('mp4') ? 'mp4' : 'webm';
+    const blob = new Blob(pedacos, { type: tipo });
+    arquivo = new File([blob], `horizont-2027.${ext}`, { type: tipo });
+    if (posterURL) { pv.poster = posterURL; $('prev').style.backgroundImage = 'url(' + posterURL + ')'; pv.style.opacity = '0'; }
+    if (comp) pv.style.aspectRatio = comp.width + ' / ' + comp.height;
+    // a prévia abre no quadro herói (2027 + nome), não no quadro 0: posiciona antes de tocar
+    // (o MP4 fragmentado do gravador costuma informar a duração certa só depois do loadedmetadata)
+    // (o MP4 fragmentado do gravador revela a duração aos poucos: só salta quando ela já cobre o quadro herói;
+    //  até lá a prévia mostra o pôster, que é o próprio quadro herói)
+    const esperado = Math.max(1, (gravFim - gravIni) / 1000 - .9), alvoT = Math.min(T_HEROI, esperado - .4);
+    let posto = false, forcado = false, alvoAtual = alvoT;
+    const tocar = () => { pv.style.opacity = '1'; const r = pv.play(); if (r && r.catch) r.catch(() => {}); };
+    const posicionar = () => {
+      if (posto || pv.seeking) return;
+      const d = pv.duration;
+      if (!forcado && !(isFinite(d) && d >= alvoT + .3)) return;
+      alvoAtual = isFinite(d) ? Math.max(0, Math.min(alvoT, d - .4)) : alvoT;
+      try { pv.currentTime = alvoAtual; } catch (e) { posto = true; tocar(); }
+    };
+    for (const ev of ['loadedmetadata', 'durationchange', 'loadeddata', 'canplay', 'canplaythrough', 'progress']) pv.addEventListener(ev, posicionar);
+    // o salto pode parar antes (o navegador ainda não sabe ir tão longe): tenta de novo; só mostra e toca no quadro herói
+    // e às vezes o decodificador mostra outro quadro depois do salto: confere com o quadro herói; se não bater,
+    // toca escondido desde o início (o pôster continua à vista) e só aparece quando chega no herói
+    let escondido = false;
+    pv.addEventListener('seeked', () => {
+      if (posto) return;
+      if (pv.currentTime < alvoAtual - .3 && !forcado) { setTimeout(posicionar, 120); return; }
+      posto = true;
+      if (forcado || pareceHeroi(amostrarQuadro(pv), amostraHeroi)) { tocar(); return; }
+      escondido = true; try { pv.currentTime = 0; } catch (e) { /* ignora */ }
+      const r = pv.play(); if (r && r.catch) r.catch(() => {});
+    });
+    pv.addEventListener('timeupdate', () => { if (escondido && pv.currentTime >= alvoAtual - .15) { escondido = false; pv.style.opacity = '1'; } });
+    // depois do fim, segura o último quadro (composição completa) e recomeça do início
+    pv.addEventListener('ended', () => setTimeout(() => { try { pv.currentTime = 0; } catch (e) { /* ignora */ } tocar(); }, 1500));
+    setTimeout(() => { if (!posto) { forcado = true; posicionar(); setTimeout(() => { if (!posto) { posto = true; tocar(); } }, 600); } }, 3500);
+    pv.src = URL.createObjectURL(blob);
+  } else {
+    $('btnShare').classList.add('oculto');
+    const d = $('dicaShare'); d.classList.remove('oculto'); d.textContent = 'Não foi possível gravar o vídeo neste navegador.';
+  }
   $('final').classList.remove('oculto');
-  mindar.stop(); renderer.setAnimationLoop(null);
 }
 async function compartilhar() {
-  if (arquivo && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+  if (!arquivo) return;
+  if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
     try { await navigator.share({ files: [arquivo] }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   const a = document.createElement('a'); a.href = $('preview').src; a.download = arquivo.name; a.click();
@@ -233,28 +1149,53 @@ async function compartilhar() {
   d.textContent = 'O vídeo foi salvo. Abra o Instagram, crie um Stories e escolha o vídeo na galeria.';
 }
 
+// ---------------------------------------------------------------- fluxo
+function quadro() {
+  const agora = performance.now();
+  if (!efeito && tentativas < 6 && agora >= proximaTentativa) tentarMontar();
+  if (ativo && efeito) {
+    const dt = Math.min(.1, Math.max(0, (agora - ultimoQuadro) / 1000)); ultimoQuadro = agora;
+    const t = CONF ? .5 : PAUSA ?? Math.max(-ATRASO, (agora - t0Efeito) / 1000);
+    // depois do papel nada mais depende do rastreamento: para o MindAR (a detecção sem o cartão é o que mais pesa)
+    if (!rastreioParado && mindar.controller && (t > 3.2 || (!anchor.visible && agora - perdidoEm > 600 && t > .4))) { rastreioParado = true; try { mindar.controller.stopProcessVideo(); } catch (err) { /* segue */ } }
+    if (anchor.visible) perdidoEm = Infinity; else if (perdidoEm === Infinity) perdidoEm = agora;
+    if (!efeito.raiz.visible) efeito.raiz.visible = true;
+    try { atualizarEfeito(t, dt); falhas = 0; }
+    catch (err) { if (++falhas <= 2) console.error(err); if (falhas > 45) efeito.raiz.visible = false; }
+  }
+  renderer.render(scene, camera);
+  if (gravando) {
+    desenharComposicao();
+    if (!posterPedido && ativo && (agora - t0Efeito) / 1000 >= T_HEROI) {
+      posterPedido = true; amostraHeroi = amostrarQuadro(comp);
+      try { comp.toBlob(b => { if (b) posterURL = URL.createObjectURL(b); }, 'image/jpeg', .9); } catch (e) { /* sem pôster */ }
+    }
+  }
+}
 async function comecar() {
   $('btnComecar').disabled = true; $('btnComecar').textContent = 'Abrindo a câmera…';
   try {
     await carregando;
+    iniciarScratch();
     mindar = new MindARThree({ container: $('ar'), imageTargetSrc: alvoURL, uiLoading: 'no', uiScanning: 'no', uiError: 'no', filterMinCF: .0001, filterBeta: .001 });
     ({ renderer, scene, camera } = mindar);
     anchor = mindar.addAnchor(0);
-    raiz = new THREE.Group(); anchor.group.add(raiz);
-    const ultima = new THREE.Matrix4();
+    ultima = new THREE.Matrix4();
     anchor.onTargetUpdate = () => { if (anchor.visible) ultima.copy(anchor.group.matrix); };
     anchor.onTargetFound = () => {
-      if (!efeito) { efeito = montarEfeito(raiz); inicioEfeito = performance.now(); clearTimeout(timerDica); iniciarGravacao(); }
+      ultima.copy(anchor.group.matrix);
+      if (ativo) return;
+      ativo = true; ultimoQuadro = performance.now(); t0Efeito = ultimoQuadro + ATRASO * 1000; clearTimeout(timerDica);
+      if (efeito) efeito.raiz.visible = true;
+      iniciarGravacao();
     };
     await mindar.start();
+    tentarMontar();                       // monta e compila já: sem engasgo quando o cartão aparece
     $('inicio').classList.add('oculto');
     $('dica').style.display = 'block'; $('mira').style.display = 'block';
-    timerDica = setTimeout(() => { $('dica').textContent = 'Chegue mais perto e deixe o cartão inteiro na tela, com boa luz'; }, 9000);
-    renderer.setAnimationLoop(() => {
-      if (efeito) { if (!anchor.visible) { anchor.group.matrix.copy(ultima); anchor.group.visible = true; } atualizarEfeito((performance.now() - inicioEfeito) / 1000); }
-      renderer.render(scene, camera);
-      if (gravando) desenharComposicao();
-    });
+    timerDica = setTimeout(() => { $('dica').textContent = 'Chegue mais perto e deixe o cartão inteiro dentro do contorno, com boa luz'; }, 9000);
+    window.addEventListener('resize', () => { if (efeito) { efeito.W = $('ar').clientWidth; efeito.H = $('ar').clientHeight; } if (comp) setTimeout(medirComposicao, 300); });
+    renderer.setAnimationLoop(quadro);
   } catch (e) {
     console.error(e);
     $('btnComecar').disabled = false; $('btnComecar').textContent = 'Tentar de novo';
