@@ -4,9 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Horizont · Vamos brindar 2027</title>
+<!-- o importmap vem ANTES de qualquer modulepreload: na ordem inversa, aparelhos lentos e iOS antigo não acham o three.js -->
+<script type="importmap">
+{"imports":{"three":"./three/three.module.js","three/addons/":"./three/addons/"}}
+</script>
 <link rel="modulepreload" href="./lib/mindar-image-three.prod.js">
 <link rel="modulepreload" href="./lib/controller-mGt1s8dJ.js">
+<link rel="modulepreload" href="./lib/ui-fBadYuor.js">
 <link rel="modulepreload" href="./three/three.module.js">
+<link rel="modulepreload" href="./three/addons/renderers/CSS3DRenderer.js">
 <link rel="preload" href="./card.mind" as="fetch" crossorigin>
 <link rel="preload" href="./constelacao.json" as="fetch" crossorigin>
 <link rel="preload" href="./icone-pontos.json" as="fetch" crossorigin>
@@ -20,97 +26,442 @@
   .tela{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;box-sizing:border-box;z-index:20}
   .fundo{background:radial-gradient(ellipse at 50% 36%,#17140e 0%,var(--preto) 68%)}
   .marca{font-size:11px;font-weight:500;letter-spacing:.6em;text-indent:.6em;color:var(--ouro);margin-bottom:40px}
-  /* miniatura do cartão: verso (QR) e frente, virando */
+  /* miniatura do cartão: verso impresso (nome, frase, QR, 3 passos) e frente, virando */
   .palco3d{perspective:900px;margin-bottom:38px}
-  .cartao3d{position:relative;width:min(66vw,280px);aspect-ratio:1050/600;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;animation:virar 6.4s cubic-bezier(.62,0,.32,1) infinite}
+  .cartao3d{position:relative;width:min(70vw,300px);aspect-ratio:1050/600;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;animation:virar 6.4s cubic-bezier(.62,0,.32,1) infinite}
   .face{position:absolute;inset:0;border-radius:5px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 18px 38px rgba(0,0,0,.62),0 0 0 1px rgba(212,180,106,.22)}
   .frente{background:#0b0b0c url(card.jpg) center/cover no-repeat}
-  .verso{background:#0b0b0d;transform:rotateY(180deg);container-type:inline-size}
-  .verso canvas{position:absolute;left:10.5%;top:16%;width:9.5%;aspect-ratio:1}
-  .verso .vtxt{position:absolute;left:10.5%;top:53%;width:40%;text-align:left;line-height:1.6}
-  .verso .vtxt b{display:block;font-weight:500;font-size:2.5cqw;letter-spacing:.16em;color:#efe3c6;white-space:nowrap}
-  .verso .vtxt i{display:block;font-style:normal;font-weight:500;font-size:2.5cqw;letter-spacing:.16em;color:var(--ouro);white-space:nowrap}
-  .verso .vtxt s{display:block;text-decoration:none;font-size:2.3cqw;letter-spacing:.04em;color:#8d8678;margin-top:3.2cqw;line-height:1.5}
-  .verso .placa{position:absolute;right:9%;top:19%;height:62%;aspect-ratio:1;background:#f6efe2;border-radius:7%;padding:5.5%;box-sizing:border-box}
-  .verso .placa svg{display:block;width:100%;height:100%}
+  /* verso impresso final (2480 x 1417 px a 600 dpi): desenhado em SVG com a geometria do gerador do cartão */
+  .verso{background:#0b0b0d;transform:rotateY(180deg)}
+  .verso svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .verso text{font-family:Bahnschrift,"DIN Alternate","D-DIN",var(--sans)}
   @keyframes virar{0%,16%{transform:rotateX(9deg) rotateY(180deg)}36%,86%{transform:rotateX(9deg) rotateY(360deg)}100%{transform:rotateX(9deg) rotateY(540deg)}}
   .ola{font-size:21px;font-weight:500;letter-spacing:.03em;color:var(--champ);margin-bottom:12px}
   .instr{color:#c8bb98;font-size:15px;line-height:1.5;margin:0 0 30px;font-weight:400;white-space:nowrap}
   .aviso{color:#7d7666;font-size:12px;letter-spacing:.02em;margin:16px 0 0}
   button{font-family:var(--sans);font-size:15px;letter-spacing:.06em;border:1px solid var(--ouro);background:var(--ouro);color:#0b0b0c;padding:15px 28px;border-radius:999px;font-weight:600;min-width:240px;margin:6px}
-  button:disabled{opacity:.55}
+  button:disabled{opacity:.55;pointer-events:none}
+  #btnCaixa{display:inline-block;border-radius:999px}
   button.sec{background:transparent;color:var(--claro);border-color:rgba(212,180,106,.55)}
-  #dica{position:fixed;left:0;right:0;bottom:calc(30px + env(safe-area-inset-bottom));text-align:center;z-index:15;font-size:14px;letter-spacing:.03em;color:#fff6e4;text-shadow:0 1px 6px rgba(0,0,0,.85);display:none;padding:0 24px}
+  button.link{background:none;border:none;color:#a49a80;min-width:0;font-weight:500;font-size:14px;letter-spacing:.04em;padding:10px 16px;margin:2px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(212,180,106,.4)}
+  #dica{position:fixed;left:0;right:0;bottom:calc(30px + env(safe-area-inset-bottom));text-align:center;z-index:15;font-size:14px;letter-spacing:.03em;color:#fff6e4;text-shadow:0 1px 6px rgba(0,0,0,.85);display:none;padding:0 24px;transition:opacity .35s}
+  #dica.fraca{color:#e8d5a3;opacity:.85}
+  #dica.fraca::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--claro);margin-right:9px;vertical-align:middle;box-shadow:0 0 8px rgba(232,213,163,.9);animation:pisca 1.4s ease-in-out infinite}
   #mira{position:fixed;left:50%;top:64%;width:78vw;max-width:420px;aspect-ratio:1050/600;transform:translate(-50%,-50%);border:1px solid rgba(232,213,163,.78);border-radius:6px;z-index:14;display:none;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
   #rec{position:fixed;top:calc(18px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:16;background:rgba(10,10,11,.6);color:#fff;font-size:13px;letter-spacing:.04em;padding:8px 14px;border-radius:999px;display:none}
   #rec i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e24b4a;margin-right:8px;vertical-align:middle;animation:pisca 1s infinite}
   @keyframes pisca{50%{opacity:.2}}
-  #prev{border-radius:14px;overflow:hidden;border:1px solid rgba(212,180,106,.7);margin-bottom:18px;background:#000 center/cover no-repeat;line-height:0}
-  #final video{display:block;height:min(58vh,620px);width:auto;max-width:80vw;aspect-ratio:9/19.5;background:transparent;object-fit:cover;transition:opacity .2s}
-  #dicaShare{color:#c8bb98;font-size:14px;line-height:1.5;max-width:300px;margin:14px 0 0}
+  #tempo{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:40;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#e8d5a3;background:rgba(0,0,0,.62);padding:6px 9px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:calc(100vw - 34px);box-sizing:border-box;pointer-events:none;display:none}
+  .pronto{font-size:15px;font-weight:500;letter-spacing:.08em;color:var(--claro);margin:0 0 14px}
+  #prev{border-radius:14px;overflow:hidden;border:1px solid rgba(212,180,106,.7);margin-bottom:16px;background:#000 center/cover no-repeat;line-height:0}
+  #final video{display:block;height:min(54vh,600px);width:auto;max-width:80vw;aspect-ratio:9/16;background:transparent;object-fit:cover;transition:opacity .2s}
+  #dicaShare{color:#c8bb98;font-size:14px;line-height:1.5;max-width:300px;margin:10px 0 0}
   .oculto{display:none!important}
   .erro{color:#f09595;font-size:14px;line-height:1.5;max-width:300px}
   @media (prefers-reduced-motion: reduce){.cartao3d{animation:none;transform:rotateX(9deg)}}
 </style>
-<script type="importmap">
-{"imports":{"three":"./three/three.module.js","three/addons/":"./three/addons/"}}
-</script>
 </head>
 <body>
 <div id="ar"></div>
 <div id="mira"></div>
 <div id="dica">Aponte para a frente do cartão</div>
 <div id="rec"><i></i>Gravando</div>
+<div id="tempo"></div>
 
 <div id="inicio" class="tela fundo">
   <div class="marca">HORIZONT</div>
   <div class="palco3d" aria-hidden="true">
     <div class="cartao3d">
       <div class="face frente"></div>
-      <div class="face verso">
-        <canvas id="miniEstrela" width="64" height="64"></canvas>
-        <div class="vtxt"><b id="miniNome"></b><i>APONTE A CÂMERA AQUI</i><s>Depois, vire o cartão<br>e aponte para as estrelas.</s></div>
-        <div class="placa" id="qr"></div>
-      </div>
+      <div class="face verso" id="verso"></div>
     </div>
   </div>
   <div class="ola" id="ola">Olá</div>
   <p class="instr">Vire o cartão e aponte a câmera<br>para a frente dele.</p>
-  <button id="btnComecar" disabled>Preparando…</button>
+  <div id="btnCaixa"><button id="btnComecar" disabled>Preparando…</button></div>
   <p class="aviso">A página vai pedir para usar a câmera.</p>
   <p id="erro" class="erro oculto" style="margin-top:18px"></p>
 </div>
 
 <div id="final" class="tela fundo oculto">
-  <div id="prev"><video id="preview" playsinline muted></video></div>
+  <p class="pronto">Seu vídeo está pronto</p>
+  <div id="prev"><video id="preview" playsinline muted preload="auto"></video></div>
   <button id="btnShare">Compartilhar no Stories</button>
-  <button id="btnDenovo" class="sec">Gravar de novo</button>
+  <button id="btnSalvar" class="sec">Salvar vídeo</button>
+  <button id="btnDenovo" class="link">Gravar de novo</button>
   <p id="dicaShare" class="oculto"></p>
 </div>
 
 <script type="module">
 // "O cartão ganha vida": a luz corre pelas linhas impressas a partir das pontas da estrela do logo,
-// as constelações se descolam do papel inteiras e sobem para um céu de 3 camadas; as que caem no
-// lugar do texto se desfazem em estrelas que desenham o "2027" (eixo dos algarismos do cartão) e
-// trazem o nome, letra por letra. A página grava 8,4 s a partir do reconhecimento do cartão.
+// as constelações se descolam do papel inteiras (deixando o preto do cartão no lugar) e sobem para um céu
+// de camadas; as que caem no lugar do texto se desfazem em estrelas que desenham o "2027" (eixo dos
+// algarismos do cartão) e trazem o nome, letra por letra. No fim, uma varredura de brilho e fogos de ouro
+// na parte de baixo. A página grava ~8,4 s (9:16) a partir do reconhecimento do cartão.
 const DUR_GRAV = 8800;             // ms a partir do onTargetFound (o gravador perde ~0,5 s: sobram ≥ 8 s de vídeo)
-const T_HEROI = 5.6;               // s: quadro herói (2027 + nome completos) usado como pôster
 const ATRASO = .15;                // s: o relógio do efeito começa um pouco depois da gravação (o gravador perde o começo)
+const GRAV_W = 720, GRAV_H = 1280; // vídeo do Stories (9:16)
 const params = new URLSearchParams(location.search);
-const nome = (params.get('n') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+// nome: até 60 caracteres, cortado na última palavra inteira (nunca no meio de uma palavra)
+const nome = (s => s.length <= 60 ? s : (s.slice(0, 61).replace(/\s+\S*$/, '') || s.slice(0, 60)))((params.get('n') || '').trim().replace(/\s+/g, ' '));
 const PAUSA = params.has('pausa') && isFinite(parseFloat(params.get('pausa'))) ? parseFloat(params.get('pausa')) : null;  // trava o relógio do efeito
-const CONF = params.get('conf') === '1';  // conferência de registro: linhas/estrelas do papel em cor de controle, paradas
+const CONF = params.get('conf') === '1';    // conferência de registro: linhas/estrelas do papel em cor de controle, paradas
+const TEMPO = params.get('tempo') === '1';  // mostra os tempos de abertura num canto da tela
 const $ = id => document.getElementById(id);
-$('ola').textContent = nome ? `Olá, ${nome}` : 'Olá';
-$('miniNome').textContent = nome ? nome.toLocaleUpperCase('pt-BR') + ',' : '';
-requestAnimationFrame(() => { const b = $('miniNome'), cx = b.parentElement; for (let k = 0; k < 14 && b.scrollWidth > cx.clientWidth + .5; k++) b.style.fontSize = parseFloat(getComputedStyle(b).fontSize) * .93 + 'px'; });
-desenharQR($('qr'));
 
-let THREE, MindARThree, alvoURL, GEO;
+// ---------------------------------------------------------------- tempos de abertura (toque → câmera → AR → cartão)
+const tempos = {};
+window.__tempos = tempos;
+function marcar(k) {
+  if (tempos[k] == null) tempos[k] = performance.now();
+  if (!TEMPO) return;
+  const el = $('tempo'), s = (a, b) => tempos[a] != null && tempos[b] != null ? ((tempos[b] - tempos[a]) / 1000).toFixed(2).replace('.', ',') + ' s' : '…';
+  el.style.display = 'block';
+  el.textContent = `toque → câmera  ${s('toque', 'camera')}\n` + (tempos.liberada != null ? `(câmera liberada ${s('toque', 'liberada')})\n` : '') +
+    `câmera → AR     ${s('camera', 'ar')}\nAR → cartão     ${s('ar', 'cartao')}\ntoque → cartão  ${s('toque', 'cartao')}` +
+    (tempos.noToque ? `\naquecido no toque: ${tempos.noToque}` : '') + (tempos.aqueceu ? `\naquecimento:\n  ${tempos.aqueceu}` : '') +(tempos.video ? `\nvídeo ${tempos.video}` : '');
+}
+
+// ---------------------------------------------------------------- tela inicial
+$('ola').textContent = nome ? `Olá, ${nome}` : 'Olá';
+
+// Verso impresso final (tools/gerar-verso-final.py): 2480 x 1417 px a 600 dpi. Malha do céu do verso (quadro
+// 1050 x 600, a continuação física da frente A3), estrela-assinatura simplificada (sem as linhas internas finas),
+// nome em Bahnschrift Light de caixa-alta 160 px ("e" e vírgula em ouro), frase em 50 px, placa clara de 902 px
+// com o QR (v4, 33 módulos de 22 px) e a lista ESCANEIE · VIRE · APONTE embaixo dela, com os pictogramas.
+const VERSO_LINHAS = [[118,602.5,131.4,581.5,2.5],[379.8,602.8,395.6,566.1,2.5],[-2.8,530.7,25.8,520,2],[148.9,602.3,131.4,581.5,2.5],[979.1,602.7,1002.7,551,2.5],
+  [62,602,41.5,583.7,2.5],[8.8,601.4,41.5,583.7,2.5],[427.2,602.3,395.6,566.1,2.5],[1052.9,564.8,1002.7,551,2],[316.6,-1.7,277.7,25.3,2],[568.8,602.2,543.1,573.2,2],
+  [-2,68.1,24.9,97.1,2.5],[236.1,-1.6,277.7,25.3,2],[1052.9,461.4,1036.6,456.5,2.5],[496.1,601.5,543.1,573.2,2],[-1.1,161.3,24.9,97.1,2],[277.7,25.3,345,90,2.5],
+  [345,90,436,117,2.5],[436,117,514,78,2.5],[514,78,561,99,2.5],[561,99,600,50.8,2.5],[24.9,97.1,63.9,105,2],[25.8,520,88,484,2.5],[88,484,170,521,2.5],
+  [170,521,131.4,581.5,2.5],[395.6,566.1,452,502,2.5],[452,502,514,470,2.5],[514,470,543.1,573.2,2.5],[1002.7,551,1027,501,2],[1027,501,994.5,443.7,2.5]];
+const VERSO_NOS = [[131.4,581.5,2.7,0],[395.6,566.1,3.4,1],[25.8,520,1.6,0],[1002.7,551,2.1,0],[41.5,583.7,2.7,0],[277.7,25.3,2.1,0],[543.1,573.2,2.1,0],
+  [24.9,97.1,1.6,0],[1036.6,456.5,1.6,0],[345,90,2.7,1],[436,117,1.6,0],[514,78,3.4,1],[561,99,1.6,0],[88,484,2.7,1],[170,521,1.6,0],[452,502,2.1,0],
+  [514,470,2.7,1],[1027,501,1.6,0],[600,50.8,2.7,1],[994.5,443.7,2.7,1]];
+const VERSO_POEIRA = [[196,46,1.2],[402,58,1],[488,140,1.2],[560,34,1],[286,128,1],[262,548,1],[360,486,1.2],[596,548,1],[40,456,1]];
+// estrela da marca simplificada (dois triângulos + as quatro linhas grossas internas), num quadro de 416 x 410
+const ESTRELA_P = { A: [8, 203], B: [350, 10], C: [350, 400], D: [152, 58], E: [152, 350], F: [405, 203] };
+const ESTRELA_L = ['AB', 'AC', 'BC', 'DE', 'DF', 'EF', 'DC', 'EB', 'AF'];
+const ESTRELA_GRAD = [[0, '#f4e8a6'], [.42, '#e3c681'], [1, '#9c6e22']];
+
+function montarVersoMini() {
+  const S = 2480 / 1050, OURO = '#D4B46A', CLARO = '#E8D5A3', BRANCO = '#F6EEDE', PRETO = '#0B0B0D', LW = 4.5;
+  const f = n => +n.toFixed(1);
+  let s = `<svg viewBox="0 0 2480 1417" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="gEst" gradientUnits="userSpaceOnUse" cx="250" cy="203" r="270">` +
+    ESTRELA_GRAD.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('') + `</radialGradient></defs>`;
+  // céu do verso
+  s += `<g stroke="${OURO}" stroke-linecap="round" fill="none">` + VERSO_LINHAS.map(([x1, y1, x2, y2, w]) =>
+    `<line x1="${f(x1 * S)}" y1="${f(y1 * S)}" x2="${f(x2 * S)}" y2="${f(y2 * S)}" stroke-width="${f(w * S)}"/>`).join('') + `</g>`;
+  s += VERSO_POEIRA.map(([x, y, r]) => `<circle cx="${f(x * S)}" cy="${f(y * S)}" r="${f(r * S)}" fill="${OURO}"/>`).join('');
+  s += VERSO_NOS.map(([x, y, r, c]) => `<circle cx="${f(x * S)}" cy="${f(y * S)}" r="${f(r * S)}" fill="${c ? CLARO : OURO}"/>` +
+    (r >= 3.4 ? `<circle cx="${f(x * S)}" cy="${f(y * S)}" r="${f(1.05 * S)}" fill="${BRANCO}"/>` : '')).join('');
+  // estrela-assinatura (canto superior esquerdo, 6,2 mm da borda)
+  s += `<g transform="translate(145 145) scale(.5)" stroke="url(#gEst)" stroke-width="9.5" stroke-linecap="round" fill="none">` +
+    ESTRELA_L.map(([a, b]) => `<line x1="${ESTRELA_P[a][0]}" y1="${ESTRELA_P[a][1]}" x2="${ESTRELA_P[b][0]}" y2="${ESTRELA_P[b][1]}"/>`).join('') + `</g>`;
+  // placa clara + QR
+  s += `<rect x="1432" y="133" width="902" height="902" rx="14" fill="${BRANCO}"/>` + qrIlustrativo(1520, 221, 22, PRETO);
+  // instrução em lista embaixo da placa: [pictograma] VERBO complemento
+  const ln = (pts, extra = '') => `<polyline points="${pts.map(p => f(p[0]) + ',' + f(p[1])).join(' ')}" fill="none" stroke="${OURO}" stroke-width="${LW}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
+  const no = (x, y, r, claro) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * S)}" fill="${claro ? CLARO : OURO}"/>` + (r >= 3.4 ? `<circle cx="${f(x)}" cy="${f(y)}" r="${f(1.05 * S)}" fill="${BRANCO}"/>` : '');
+  { const x0 = 1434, y0 = 1090, x1 = 1488, y1 = 1144, b = 15;
+    s += ln([[x0, y0 + b], [x0, y0], [x0 + b, y0]]) + ln([[x1 - b, y0], [x1, y0], [x1, y0 + b]]) + ln([[x0, y1 - b], [x0, y1], [x0 + b, y1]]) + ln([[x1 - b, y1], [x1, y1], [x1, y1 - b]]) + no(1461, 1117, 2.1, true); }
+  { const P = (u, v) => [1431 + u, 1160 + v], arco = [];
+    s += ln([P(20, 0), P(58, 0), P(58, 22), P(20, 22), P(20, 0)]);
+    s += `<rect x="1433" y="1171" width="38" height="22" fill="${PRETO}"/>` + ln([P(2, 11), P(40, 11), P(40, 33), P(2, 33), P(2, 11)]);
+    for (let k = 0; k < 40; k++) { const a = (168 - 156 * k / 39) * Math.PI / 180; arco.push(P(30 + 24 * Math.cos(a), 40 + 11 * Math.sin(a))); }
+    s += ln(arco);
+    const [xe, ye] = arco[39], [xa, ya] = arco[36], L = Math.hypot(xe - xa, ye - ya), vx = (xe - xa) / L, vy = (ye - ya) / L;
+    for (const sg of [-1, 1]) { const a = Math.PI + sg * 40 * Math.PI / 180, ux = vx * Math.cos(a) - vy * Math.sin(a), uy = vx * Math.sin(a) + vy * Math.cos(a); s += ln([[xe + ux * 10, ye + uy * 10], [xe, ye]]); } }
+  { const e = 54 / 88, x = 1433.4, y0 = 1230, c = [x + 36 * e, y0 + 44 * e], ramos = [[x + 4 * e, y0 + 18 * e, 2.1, false], [x + 86 * e, y0 + 12 * e, 2.7, true], [x + 60 * e, y0 + 82 * e, 1.6, false]];
+    for (const r of ramos) s += ln([c, r]);
+    for (const r of ramos) s += no(r[0], r[1], r[2], r[3]);
+    s += no(c[0], c[1], 3.4, true); }
+  const passos = [['ESCANEIE', 'com a câmera', 1141], ['VIRE', 'o cartão', 1211], ['APONTE', 'para a frente', 1281]];
+  s += passos.map(([v, c, y]) => `<text x="1508" y="${y}" fill="${OURO}" font-weight="350"><tspan font-size="67.6" letter-spacing="2.7">${v}</tspan><tspan font-size="59.15" letter-spacing=".89" dx="16">${c}</tspan></text>`).join('');
+  // nome e frase (casal: quebra depois do "e", com o "e" em ouro; vírgula em ouro no fim)
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const m = nome.match(/^(.+?)\s(e|&)\s(.+)$/i), casal = !!m;
+  const linhas = !nome ? [] : m ? [[esc(m[1]), ' ' + esc(m[2])], [esc(m[3]), ',']] : [[esc(nome), ',']];
+  s += `<g id="vNome" fill="${BRANCO}" font-weight="300">` + linhas.map(([a, b]) => `<text x="146" font-size="225.35" xml:space="preserve" style="white-space:pre">${a}<tspan fill="${OURO}">${b}</tspan></text>`).join('') + `</g>`;
+  s += `<g fill="${CLARO}" font-weight="350" font-size="70.42" letter-spacing="1.06"><text x="146" y="937">as estrelas do outro lado</text><text x="146" y="1035">${casal ? 'sabem os seus nomes.' : 'sabem o seu nome.'}</text></g>`;
+  $('verso').innerHTML = s + `</svg>`;
+  // o nome cabe à esquerda do QR (1222 px): como no impresso, primeiro estreita (até 85%), depois reduz o corpo
+  const ajustar = () => {
+    const ts = [...$('verso').querySelectorAll('#vNome text')];
+    if (!ts.length) return;
+    let cap = 160;
+    ts.forEach(t => { t.removeAttribute('textLength'); t.setAttribute('font-size', 225.35); });
+    let w = 0; try { for (const t of ts) w = Math.max(w, t.getComputedTextLength()); } catch (e) { w = 0; }
+    if (w > 1222 / .85) cap = 160 * 1222 / .85 / w;
+    ts.forEach((t, i) => {
+      t.setAttribute('font-size', +(cap / .71).toFixed(2));
+      t.setAttribute('y', +(795 - cap * 1.42 * (ts.length - 1 - i)).toFixed(1));
+      let wi = 0; try { wi = t.getComputedTextLength(); } catch (e) { /* sem medida */ }
+      if (wi > 1222) { t.setAttribute('textLength', 1222); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
+    });
+  };
+  ajustar();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustar);
+}
+function aleatorio(semente) {
+  let s = semente >>> 0;
+  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+// QR ilustrativo (versão 4, 33 módulos): localizadores, separadores, padrões de tempo, de alinhamento e o módulo escuro
+function qrIlustrativo(x0, y0, mod, cor) {
+  const N = 33, r = aleatorio(11), M = Array.from({ length: N }, () => new Array(N).fill(-1));
+  const pos = (x, y, v) => { if (x >= 0 && y >= 0 && x < N && y < N) M[y][x] = v; };
+  const loc = (ox, oy) => { for (let y = -1; y <= 7; y++) for (let x = -1; x <= 7; x++) pos(ox + x, oy + y, x >= 0 && x <= 6 && y >= 0 && y <= 6 && (x === 0 || x === 6 || y === 0 || y === 6 || (x >= 2 && x <= 4 && y >= 2 && y <= 4)) ? 1 : 0); };
+  loc(0, 0); loc(N - 7, 0); loc(0, N - 7);
+  for (let i = 8; i < N - 8; i++) { pos(i, 6, i % 2 ? 0 : 1); pos(6, i, i % 2 ? 0 : 1); }
+  for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) pos(26 + x, 26 + y, Math.max(Math.abs(x), Math.abs(y)) === 1 ? 0 : 1);
+  pos(8, N - 8, 1);
+  let s = '';
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const v = M[y][x] < 0 ? (r() < .5 ? 1 : 0) : M[y][x];
+    if (v) s += `<rect x="${x}" y="${y}" width="1.04" height="1.04"/>`;
+  }
+  return `<g transform="translate(${x0} ${y0}) scale(${mod})" fill="${cor}" shape-rendering="crispEdges">${s}</g>`;
+}
+// estrela da marca em linha (a forma simplificada do verso impresso), num retângulo x, y, w, h
+function desenharEstrela(g, x, y, w, h, lw) {
+  const sx = w / 416, sy = h / 410, grad = g.createRadialGradient(x + 250 * sx, y + 203 * sy, 0, x + 250 * sx, y + 203 * sy, 270 * Math.max(sx, sy));
+  for (const [o, c] of ESTRELA_GRAD) grad.addColorStop(o, c);
+  g.save(); g.strokeStyle = grad; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
+  for (const [a, b] of ESTRELA_L) { const p = ESTRELA_P[a], q = ESTRELA_P[b]; g.moveTo(x + p[0] * sx, y + p[1] * sy); g.lineTo(x + q[0] * sx, y + q[1] * sy); }
+  g.stroke(); g.restore();
+}
+
+montarVersoMini();
+
+// ---------------------------------------------------------------- carregamento e preparação (antes do toque)
+let THREE, MindARThree, Controle, Filtro, bufMind, alvoURL, GEO;
 let mindar, renderer, scene, camera, anchor;
-let efeito = null, ativo = false, t0Efeito = 0, ultimoQuadro = 0, falhas = 0, tentativas = 0, proximaTentativa = 0;
+let efeito = null, ativo = false, t0Efeito = 0, ultimoQuadro = 0, falhas = 0, tentativas = 0, proximaTentativa = 0, dtMedio = .016, quadroAnt = 0;
 let gravando = false, gravador = null, pedacos = [], arquivo = null, comp, ctx, timerDica, timerFim, posterURL = '', posterPedido = false;
-let ultima = null, rastreioParado = false, perdidoEm = Infinity, gravIni = 0, gravFim = 0, amostraHeroi = null, cAmostra = null;
+let ultima = null, gravIni = 0, gravFim = 0, amostraHeroi = null, cAmostra = null, iniciando = false, tHeroi = 6.2;
+const gyro = { ok: false, b: 0, g: 0 };
+
+const json = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+const carregando = (async () => {
+  const [t, m, c, ui, buf, CT, IC, AL] = await Promise.all([
+    import('three'),
+    import('./lib/mindar-image-three.prod.js'),
+    import('./lib/controller-mGt1s8dJ.js'),
+    import('./lib/ui-fBadYuor.js'),
+    fetch('./card.mind').then(r => { if (!r.ok) throw new Error('card.mind'); return r.arrayBuffer(); }),
+    json('./constelacao.json'), json('./icone-pontos.json'), json('./alvo-2027.json')
+  ]);
+  THREE = t; MindARThree = m.MindARThree; Controle = c.C; Filtro = ui.O; bufMind = buf;
+  alvoURL = URL.createObjectURL(new Blob([buf]));
+  GEO = { CT, IC, AL };
+})();
+// o MindARThree, o efeito e os shaders ficam prontos durante o "Preparando…" (não precisam da câmera)
+const preparando = carregando.then(() => {
+  iniciarScratch();
+  mindar = new MindARThree({ container: $('ar'), imageTargetSrc: alvoURL, uiLoading: 'no', uiScanning: 'no', uiError: 'no' });
+  ({ renderer, scene, camera } = mindar);
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  anchor = mindar.addAnchor(0);
+  ultima = new THREE.Matrix4();
+  anchor.onTargetUpdate = () => { if (anchor.visible) ultima.copy(anchor.group.matrix); };
+  anchor.onTargetFound = () => {
+    ultima.copy(anchor.group.matrix);
+    if (ativo) return;
+    marcar('cartao');
+    ativo = true; ultimoQuadro = performance.now(); t0Efeito = ultimoQuadro + ATRASO * 1000; clearTimeout(timerDica);
+    if (efeito) efeito.raiz.visible = true;
+    iniciarGravacao();
+  };
+  tentarMontar();
+  window.addEventListener('resize', aoRedimensionar);
+});
+// "Começar" quando o reconhecimento está aquecido (ou depois de 4 s). Um toque antes disso já vale: os trechos
+// do aquecimento que ainda não começaram esperam, e a câmera abre na hora.
+preparando.then(() => {
+  aquecerReconhecimento();
+  if (iniciando) aquecido.parar = true;                        // já tocaram: o aquecimento espera a câmera
+  const libera = () => { if (iniciando) return; const b = $('btnComecar'); b.disabled = false; b.textContent = 'Começar'; };
+  Promise.race([aquecido.pronto, new Promise(r => setTimeout(r, 4000))]).then(libera);
+}).catch(e => { console.error(e); $('btnComecar').textContent = 'Erro ao carregar'; });
+
+// ---- reconhecimento (TF.js do MindAR): o que é lento é compilar os kernels WebGL (detector e tracker).
+// Aquece antes do toque com o tamanho de vídeo mais provável, um trecho por tarefa (o toque nunca espera mais que
+// o trecho em curso); se a câmera vier nesse tamanho, o controle aquecido é usado direto.
+let aquecido = null;
+const pausa = () => new Promise(r => setTimeout(r, 0));
+function tamanhoProvavel() {
+  try { const s = localStorage.getItem('hz-cam'); if (s) { const [w, h] = s.split('x').map(Number); if (w > 0 && h > 0) return [w, h]; } } catch (e) { /* sem armazenamento */ }
+  return window.innerHeight >= window.innerWidth ? [480, 640] : [640, 480];
+}
+function aquecerReconhecimento() {
+  const [w, h] = tamanhoProvavel(), q = { w, h, ctrl: null, dims: null, inp: null, passo: 0, parar: false, feito: false, ms: 0 };
+  aquecido = q;
+  const passos = [
+    () => { q.ctrl = new Controle({ inputWidth: w, inputHeight: h, onUpdate: aoAtualizarAR }); },
+    () => { q.dims = q.ctrl.addImageTargetsFromBuffer(bufMind).dimensions; },
+    () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; q.inp = q.ctrl.inputLoader.loadInput(cv); },
+    () => { q.ctrl.cropDetector.detect(q.inp); },
+    () => { q.ctrl.tracker.dummyRun(q.inp); q.inp.dispose(); q.inp = null; },
+  ];
+  q.continuar = async () => {
+    while (q.passo < passos.length) {
+      await pausa();
+      if (q.parar) return q;
+      const t0 = performance.now();
+      passos[q.passo](); q.passo++;
+      q.ms += performance.now() - t0;
+    }
+    q.feito = true; tempos.aquecimentoMs = Math.round(q.ms);
+    return q;
+  };
+  q.pronto = q.continuar().catch(e => { console.error(e); q.falhou = true; return q; });
+}
+function descartarControle(ctrl) {
+  try { ctrl.stopProcessVideo(); ctrl.worker && ctrl.worker.terminate(); } catch (e) { /* ignora */ }
+  try { const t = ctrl.tracker; if (t) for (const l of [t.featurePointsListT, t.imagePixelsListT, t.imagePropertiesListT]) for (const x of l || []) x && x.dispose && x.dispose(); } catch (e) { /* ignora */ }
+}
+// enquanto o controle de verdade não existe, o resize() do MindAR precisa de um: mesma projeção do controle dele
+function controleProvisorio(w, h) {
+  const f = h / 2 / Math.tan(22.5 * Math.PI / 180), n = 10, fa = 1e5;
+  const m = [2 * f / w, 0, 0, 0, 0, 2 * f / h, 0, 0, 0, 0, -(fa + n) / (fa - n), -1, 0, 0, -2 * fa * n / (fa - n), 0];
+  return { inputWidth: w, inputHeight: h, provisorio: true, getProjectionMatrix: () => m, stopProcessVideo() {}, processVideo() {} };
+}
+// mesmo tratamento do MindARThree._startAR (âncoras, matriz, onTargetFound/Lost/Update)
+function aoAtualizarAR(n) {
+  if (!n || n.type !== 'updateMatrix' || !mindar || !mindar.postMatrixs) return;
+  const o = n.worldMatrix;
+  for (const a of mindar.anchors) {
+    if (a.targetIndex !== n.targetIndex) continue;
+    a.group.visible = o !== null;
+    if (o !== null) a.group.matrix.fromArray(o).multiply(mindar.postMatrixs[n.targetIndex]);
+    if (a.visible && o === null) { a.visible = false; a.onTargetLost && a.onTargetLost(); }
+    if (!a.visible && o !== null) { a.visible = true; a.onTargetFound && a.onTargetFound(); }
+    a.onTargetUpdate && a.onTargetUpdate();
+  }
+}
+async function iniciarAR() {
+  const v = mindar.video, w = v.videoWidth, h = v.videoHeight, q = aquecido;
+  let ctrl = null, dims = null;
+  if (q && !q.falhou && q.w === w && q.h === h) {
+    // a câmera veio no tamanho aquecido: termina os trechos que faltam (o toque pode ter parado o aquecimento)
+    await q.pronto;
+    if (!q.feito && !q.falhou) { q.parar = false; await (q.pronto = q.continuar().catch(e => { console.error(e); q.falhou = true; return q; })); }
+    if (q.feito) { ctrl = q.ctrl; dims = q.dims; tempos.aqueceu = `casou ${w}×${h} (${tempos.aquecimentoMs} ms de compilação)`; }
+  }
+  if (!ctrl) {
+    if (q) { q.parar = true; await q.pronto; if (q.ctrl) descartarControle(q.ctrl); tempos.aqueceu = `outro tamanho\n  ${q.w}×${q.h} → ${w}×${h}`; }
+    ctrl = new Controle({ inputWidth: w, inputHeight: h, onUpdate: aoAtualizarAR });
+    await pausa();
+    dims = ctrl.addImageTargetsFromBuffer(bufMind).dimensions;
+    await pausa();
+    const inp = ctrl.inputLoader.loadInput(v);
+    ctrl.cropDetector.detect(inp); await pausa();
+    ctrl.tracker.dummyRun(inp); inp.dispose();
+  }
+  aquecido = null;
+  try { localStorage.setItem('hz-cam', w + 'x' + h); } catch (e) { /* sem armazenamento */ }
+  mindar.postMatrixs = dims.map(([p, m]) => new THREE.Matrix4().compose(new THREE.Vector3(p / 2, p / 2 + (m - p) / 2, 0), new THREE.Quaternion(), new THREE.Vector3(p, p, p)));
+  mindar.controller = ctrl;
+  mindar.resize(); aoRedimensionar();
+  rastrear(ctrl, v);
+}
+// Laço de rastreio (o mesmo do Controller.processVideo do MindAR 1.2.5, filtro nos padrões dele), com cadência:
+// procurando o cartão antes do efeito, todo quadro; na fase do papel, todo quadro (1 em 2 se o aparelho estiver
+// lento); depois, 1 em 2 ou 3 — as pegadas, os fogos sobre o cartão e a paralaxe seguem registrados sem que o
+// rastreio pese na gravação. Nunca para por lentidão (parar trazia as linhas impressas de volta ao cartão).
+const codificando = r => r.pronto;
+function cadencia(st) {
+  if (!ativo) return 1;
+  const t = (performance.now() - t0Efeito) / 1000, lento = dtMedio > .045;
+  // o codificador de vídeo liga na mesma GPU do rastreio: enquanto ele não entrega o primeiro trecho, o rastreio dá
+  // passagem (senão, num aparelho lento, o vídeo sai congelado nos primeiros segundos)
+  if (gravando && !gravadores.some(codificando) && performance.now() - gravIni < 4000) return lento ? 12 : st.isTracking ? 2 : 5;
+  if (!st.isTracking) return lento ? 14 : t < T_FIXO ? 3 : 6;     // sem o cartão: procurar é o que mais pesa
+  if (t < T_FIXO) return lento ? 2 : 1;
+  return lento ? 3 : 2;
+}
+function rastrear(ctrl, v) {
+  if (ctrl.processingVideo) return;
+  ctrl.processingVideo = true;
+  const st = { showing: false, isTracking: false, currentModelViewTransform: null, trackCount: 0, trackMiss: 0, filter: new Filtro({ minCutOff: ctrl.filterMinCF, beta: ctrl.filterBeta }) };
+  ctrl.trackingStates = [st];
+  const prox = () => new Promise(r => requestAnimationFrame(r));
+  (async () => {
+    while (ctrl.processingVideo) {
+      for (let k = cadencia(st); k > 1 && ctrl.processingVideo; k--) await prox();
+      if (!ctrl.processingVideo) break;
+      const inp = ctrl.inputLoader.loadInput(v);
+      try {
+        if (!st.isTracking) {
+          const { targetIndex: i, modelViewTransform: a } = await ctrl._detectAndMatch(inp, [0]);
+          if (i !== -1) { st.isTracking = true; st.currentModelViewTransform = a; }
+        }
+        if (st.isTracking) {
+          const a = await ctrl._trackAndUpdate(inp, st.currentModelViewTransform, 0);
+          if (a === null) st.isTracking = false; else st.currentModelViewTransform = a;
+        }
+        if (!st.showing && st.isTracking) {
+          st.trackMiss = 0; st.trackCount++;
+          if (st.trackCount > ctrl.warmupTolerance) { st.showing = true; st.trackingMatrix = null; st.filter.reset(); }
+        }
+        if (st.showing) {
+          if (st.isTracking) st.trackMiss = 0;
+          else {
+            st.trackCount = 0; st.trackMiss++;
+            if (st.trackMiss > ctrl.missTolerance) { st.showing = false; st.trackingMatrix = null; aoAtualizarAR({ type: 'updateMatrix', targetIndex: 0, worldMatrix: null }); }
+          }
+        }
+        if (st.showing) {
+          st.trackingMatrix = st.filter.filter(Date.now(), ctrl._glModelViewMatrix(st.currentModelViewTransform, 0));
+          aoAtualizarAR({ type: 'updateMatrix', targetIndex: 0, worldMatrix: st.trackingMatrix.slice() });
+        }
+      } finally { inp.dispose(); }
+      await prox();
+    }
+  })().catch(e => { console.error(e); ctrl.processingVideo = false; });
+}
+// câmera: o pedido sai no toque (o aviso de permissão aparece enquanto o resto termina); o vídeo é montado como no
+// MindARThree._startVideo, sem pedir tamanho (o padrão do navegador é o que o aquecimento tenta adivinhar)
+function pedirCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('sem getUserMedia'));
+  return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } });
+}
+function ligarVideo(stream) {
+  return new Promise((ok, erro) => {
+    const v = document.createElement('video');
+    v.setAttribute('autoplay', ''); v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+    v.muted = true; v.playsInline = true;
+    v.style.position = 'absolute'; v.style.top = '0px'; v.style.left = '0px'; v.style.zIndex = '-2';
+    mindar.container.appendChild(v); mindar.video = v;
+    let feito = false;
+    const pronto = () => { if (feito) return; feito = true; v.setAttribute('width', v.videoWidth); v.setAttribute('height', v.videoHeight); ok(); };
+    v.addEventListener('loadedmetadata', pronto, { once: true });
+    v.srcObject = stream;
+    if (v.readyState >= 1 && v.videoWidth) pronto();
+    setTimeout(() => { if (!feito) { feito = true; erro(new Error('vídeo sem metadados')); } }, 8000);
+  });
+}
+function primeiroQuadro(v) {
+  return new Promise(ok => {
+    let feito = false; const fim = () => { if (!feito) { feito = true; ok(); } };
+    try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* autoplay */ }
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => fim());
+    else { v.addEventListener('playing', () => setTimeout(fim, 40), { once: true }); if (v.readyState >= 2 && !v.paused) setTimeout(fim, 40); }
+    setTimeout(fim, 900);
+  });
+}
+function dica(txt, fraca) { const d = $('dica'); d.textContent = txt; d.classList.toggle('fraca', !!fraca); d.style.display = 'block'; }
+
+// ---------------------------------------------------------------- utilidades
+const C_OURO = [.831, .706, .416], C_CLARO = [.910, .835, .639], C_CHAMP = [.949, .894, .769], C_ESCURO = [.620, .498, .247], C_MARFIM = [.969, .925, .831], C_PRETO = [.043, .043, .051];
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const clampA = (x, a) => x < -a ? -a : x > a ? a : x;
+const mix = (a, b, k) => a + (b - a) * k;
+const sstep = (a, b, x) => { const k = clamp01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+const easeIO = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const easeOut = k => 1 - (1 - k) * (1 - k);
+const gauss = x => Math.exp(-x * x);
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 // miniatura 32x64 de um quadro (canvas ou vídeo) para comparar a prévia com o quadro herói
 function amostrarQuadro(src) {
   try {
@@ -120,67 +471,17 @@ function amostrarQuadro(src) {
   } catch (e) { return null; }
 }
 function pareceHeroi(a, b) {
-  if (!a || !b) return true;
+  if (!a || !b) return false;
   let fora = 0;
   for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 120) fora++;
   return fora < a.length / 4 * .03;
 }
-
-const json = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
-const carregando = (async () => {
-  const [t, m, buf, CT, IC, AL] = await Promise.all([
-    import('three'),
-    import('./lib/mindar-image-three.prod.js'),
-    fetch('./card.mind').then(r => { if (!r.ok) throw new Error('card.mind'); return r.arrayBuffer(); }),
-    json('./constelacao.json'), json('./icone-pontos.json'), json('./alvo-2027.json')
-  ]);
-  THREE = t; MindARThree = m.MindARThree;
-  alvoURL = URL.createObjectURL(new Blob([buf]));
-  GEO = { CT, IC, AL };
-  desenharEstrelaMini($('miniEstrela'), IC);
-})();
-carregando.then(() => { $('btnComecar').disabled = false; $('btnComecar').textContent = 'Começar'; })
-  .catch(e => { console.error(e); $('btnComecar').textContent = 'Erro ao carregar'; });
-
-// ---------------------------------------------------------------- tela inicial
-function aleatorio(semente) {
-  let s = semente >>> 0;
-  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+// janela 9:16 do vídeo do Stories dentro da tela (px css)
+function quadroGravacao(W, H) {
+  const ar = GRAV_W / GRAV_H;
+  if (W / H <= ar) { const h = W / ar; return { x: 0, y: (H - h) / 2, w: W, h }; }
+  const w = H * ar; return { x: (W - w) / 2, y: 0, w, h: H };
 }
-// QR ilustrativo (versão 2, 25 módulos): localizadores, separadores, padrões de tempo e de alinhamento
-function desenharQR(el) {
-  const N = 25, r = aleatorio(11), M = Array.from({ length: N }, () => new Array(N).fill(-1));
-  const pos = (x, y, v) => { if (x >= 0 && y >= 0 && x < N && y < N) M[y][x] = v; };
-  const loc = (ox, oy) => { for (let y = -1; y <= 7; y++) for (let x = -1; x <= 7; x++) pos(ox + x, oy + y, x >= 0 && x <= 6 && y >= 0 && y <= 6 && (x === 0 || x === 6 || y === 0 || y === 6 || (x >= 2 && x <= 4 && y >= 2 && y <= 4)) ? 1 : 0); };
-  loc(0, 0); loc(N - 7, 0); loc(0, N - 7);
-  for (let i = 8; i < N - 8; i++) { pos(i, 6, i % 2 ? 0 : 1); pos(6, i, i % 2 ? 0 : 1); }
-  for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) pos(18 + x, 18 + y, Math.max(Math.abs(x), Math.abs(y)) === 1 ? 0 : 1);
-  pos(8, N - 8, 1);
-  let s = '';
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const v = M[y][x] < 0 ? (r() < .5 ? 1 : 0) : M[y][x];
-    if (v) s += `<rect x="${x}" y="${y}" width="1.04" height="1.04"/>`;
-  }
-  el.innerHTML = `<svg viewBox="0 0 ${N} ${N}" fill="#0b0b0c" shape-rendering="crispEdges">${s}</svg>`;
-}
-function desenharEstrelaMini(c, IC) {
-  const g = c.getContext('2d'), W = c.width, H = c.height, prop = IC.proporcao || 1;
-  const lado = W * .94, w = prop >= 1 ? lado : lado * prop, h = prop >= 1 ? lado / prop : lado;
-  const grad = g.createLinearGradient(0, 0, W, H); grad.addColorStop(0, '#e8d5a3'); grad.addColorStop(1, '#b8954f');
-  g.fillStyle = grad;
-  for (const [u, v] of IC.pontos) g.fillRect((W - w) / 2 + u * w - .45, (H - h) / 2 + v * h - .45, .9, .9);
-}
-
-// ---------------------------------------------------------------- utilidades
-const C_OURO = [.831, .706, .416], C_CLARO = [.910, .835, .639], C_CHAMP = [.949, .894, .769], C_ESCURO = [.620, .498, .247], C_MARFIM = [.969, .925, .831];
-const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
-const mix = (a, b, k) => a + (b - a) * k;
-const sstep = (a, b, x) => { const k = clamp01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
-const easeIO = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-const easeOut = k => 1 - (1 - k) * (1 - k);
-const gauss = x => Math.exp(-x * x);
-function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-function embaralhar(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
 
 // ---------------------------------------------------------------- texto
 const FONTE = '-apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -200,26 +501,34 @@ function quebras(pal, n) {
   }
   return out;
 }
-// Nome: caixa-alta, tracking ~0,2 em. Uma linha quando a caixa-alta couber com ≥ capMin (40 px no vídeo de 1280);
-// senão duas linhas equilibradas (nunca terminando em e/de/da/do/dos/das); nunca cortado; nunca maior que capPref.
+// Nome (unidades da formação: largura do 2027 = 1): caixa-alta, tracking ~0,2 em, mesmo peso e cor sempre.
+// Nome curto = 45% da altura do 2027 (como na referência aprovada). Largura máxima = a do 2027.
+// Uma linha se a caixa-alta ficar ≥ capMin (34 px no vídeo de 1280, na escala do modo claro, a menor);
+// senão duas linhas equilibradas (nunca terminando em e/de/da/do/dos/das); três só se duas ficarem < capMin·0,8.
 const PESO_NOME = 500;
-function planejarNome(s, maxW1, maxW2, capPref, capMin) {
+function planejarNome(s, maxW, capPref, capMin) {
   const g = document.createElement('canvas').getContext('2d'); g.font = `${PESO_NOME} 100px ${FONTE}`;
   const razao = razaoCaixaAlta(PESO_NOME), pal = s.split(' ').filter(Boolean);
-  const capCabe = (linhas, tr, maxW) => { let m = 0; for (const l of linhas) m = Math.max(m, largTrack(g, l, tr * 100) / 100); return maxW / m * razao; };
+  const capCabe = (linhas, tr) => { let m = 0; for (const l of linhas) m = Math.max(m, largTrack(g, l, tr * 100) / 100); return maxW / m * razao; };
   const plano = (linhas, cap, tr) => ({ linhas, cap, f: cap / razao, tr: tr * cap / razao });
   const inteiro = pal.join(' ');
-  for (const tr of [.2, .18, .16]) { const cap = Math.min(capPref, capCabe([inteiro], tr, maxW1)); if (cap >= capMin || pal.length < 2) return plano([inteiro], cap, tr); }
+  for (const tr of [.2, .18, .16]) { const cap = Math.min(capPref, capCabe([inteiro], tr)); if (cap >= capMin || pal.length < 2) return plano([inteiro], cap, tr); }
+  // casal: quebra DEPOIS do "E", igual ao cartão impresso: ninguém fica dividido em duas linhas
+  const iE = pal.findIndex((w, i) => i > 0 && i < pal.length - 1 && (w === 'E' || w === '&'));
+  if (iE > 0) {
+    const linhas = [pal.slice(0, iE + 1).join(' '), pal.slice(iE + 1).join(' ')];
+    for (const tr of [.2, .17]) { const cap = Math.min(capPref, capCabe(linhas, tr)); if (cap >= capMin * .75) return plano(linhas, cap, tr); }
+  }
   let melhor = null;
   for (let n = 2; n <= Math.min(3, pal.length); n++) {
     let bom = null;
-    for (const c of quebras(pal, n)) { const cap = capCabe(c, .2, maxW2); if (!bom || cap > bom.cap + 1e-6) bom = { linhas: c, cap }; }
+    for (const c of quebras(pal, n)) { const cap = capCabe(c, .2); if (!bom || cap > bom.cap + 1e-9) bom = { linhas: c, cap }; }
     if (!bom) continue;
     const cap = Math.min(capPref, bom.cap);
-    if (!melhor || cap > melhor.cap * 1.15) melhor = { linhas: bom.linhas, cap };
-    if (cap >= capMin * .8) break;
+    if (!melhor || (melhor.cap < capMin * .8 && cap > melhor.cap)) melhor = { linhas: bom.linhas, cap };
+    if (melhor.cap >= capMin * .8) break;
   }
-  if (!melhor) return plano([inteiro], Math.min(capPref, capCabe([inteiro], .16, maxW1)), .16);
+  if (!melhor) return plano([inteiro], Math.min(capPref, capCabe([inteiro], .16)), .16);
   return plano(melhor.linhas, melhor.cap, .2);
 }
 
@@ -236,6 +545,14 @@ function prepararAlvo(AL) {
   segs = segs.filter(([i, j]) => i !== j && i < n && j < n);
   for (const [i, j] of segs) { viz[i].push(j); viz[j].push(i); }
   if (!princ.size) viz.forEach((v, i) => { if (v.length !== 2) princ.add(i); });
+  // principais: sem esporas (ponta solta colada a outro principal, canto externo do contorno da fonte) e sem
+  // nós de 2–3 estrelas grandes (os que ficam a menos de ~6% da altura um do outro viram um só)
+  const dP = (i, j) => Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]);
+  let lista = [...princ].filter(i => i < n);
+  lista = lista.filter(i => !(viz[i].length === 1 && lista.some(j => j !== i && dP(i, j) < .1)));
+  const fica = [];
+  for (const i of lista.sort((a, b) => viz[b].length - viz[a].length || a - b)) if (!fica.some(j => dP(i, j) < .06)) fica.push(i);
+  princ = new Set(fica);
   const pai = pts.map((_, i) => i), raiz = i => pai[i] === i ? i : (pai[i] = raiz(pai[i]));
   for (const [i, j] of segs) pai[raiz(i)] = raiz(j);
   const grupos = new Map();
@@ -279,8 +596,9 @@ function prepararCartao(CT, IC) {
   let ex = 0, ey = 0; for (const [x, y] of est) { ex += x; ey += y; } ex /= est.length; ey /= est.length;
   let raioEst = 1; for (const [x, y] of est) raioEst = Math.max(raioEst, Math.hypot(x - ex, y - ey));
   const radial = (x, y) => { let m = Infinity; for (const [px, py] of est) { const q = (px - x) ** 2 + (py - y) ** 2; if (q < m) m = q; } return Math.sqrt(m); };
-  // a luz sai dos pontos onde as linhas tocam a estrela (as pontas) e corre pelo grafo; salto pelo vazio custa 1,6x
-  const dist = nos.map(n => { const r = radial(n.x, n.y); return r < 6 ? r : r * 1.6; });
+  // a luz sai dos pontos onde as linhas tocam a estrela (as pontas) e corre pelo grafo; o salto pelo vazio
+  // custa 3,5x: assim o fluxo a partir da estrela, pelos troncos, fica visível antes das figuras soltas
+  const dist = nos.map(n => { const r = radial(n.x, n.y); return r < 12 ? r : r * 3.5; });
   const adj = nos.map(() => []); for (const s of segs) { adj[s.a].push([s.b, s.len]); adj[s.b].push([s.a, s.len]); }
   const feito = new Uint8Array(nos.length);
   for (let it = 0; it < nos.length; it++) {
@@ -288,44 +606,79 @@ function prepararCartao(CT, IC) {
     feito[u] = 1; for (const [v, w] of adj[u]) if (dist[u] + w < dist[v]) dist[v] = dist[u] + w;
   }
   let dmax = 1; for (const d of dist) dmax = Math.max(dmax, d);
-  const ds = nos.map((n, i) => adj[i].length || n.real ? dist[i] : 0).filter(d => d > 0).sort((a, b) => a - b);
+  const ds = nos.map((n, i) => adj[i].length ? dist[i] : 0).filter(d => d > 0).sort((a, b) => a - b);
   const dRef = Math.max(1, ds[Math.floor(ds.length * .85)] || dmax);
-  // constelações = componentes conexos (nó solto = estrela sozinha)
+  // constelações = componentes conexos
   const pai = nos.map((_, i) => i), raiz = i => pai[i] === i ? i : (pai[i] = raiz(pai[i]));
   for (const s of segs) pai[raiz(s.a)] = raiz(s.b);
   const mapa = new Map(), comps = [];
-  nos.forEach((n, i) => { if (!n.real && !adj[i].length) return; const r = raiz(i); if (!mapa.has(r)) { mapa.set(r, comps.length); comps.push({ nos: [], segs: [], len: 0 }); } comps[mapa.get(r)].nos.push(i); });
+  nos.forEach((n, i) => { if (!adj[i].length) return; const r = raiz(i); if (!mapa.has(r)) { mapa.set(r, comps.length); comps.push({ nos: [], segs: [], len: 0 }); } comps[mapa.get(r)].nos.push(i); });
   segs.forEach((s, k) => { const c = comps[mapa.get(raiz(s.a))]; c.segs.push(k); c.len += s.len; s.c = mapa.get(raiz(s.a)); });
-  nos.forEach((n, i) => { n.c = mapa.has(raiz(i)) ? mapa.get(raiz(i)) : -1; n.pd = dist[i]; [n.X, n.Y] = cart(n.x, n.y); });
+  nos.forEach((n, i) => { n.c = adj[i].length && mapa.has(raiz(i)) ? mapa.get(raiz(i)) : -1; n.pd = dist[i]; [n.X, n.Y] = cart(n.x, n.y); });
   for (const c of comps) {
     let sx = 0, sy = 0, k = 0, mn = Infinity, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const i of c.nos) { const n = nos[i]; sx += n.X; sy += n.Y; k++; mn = Math.min(mn, n.pd); x0 = Math.min(x0, n.X); x1 = Math.max(x1, n.X); y0 = Math.min(y0, n.Y); y1 = Math.max(y1, n.Y); }
     Object.assign(c, { gx: sx / k, gy: sy / k, onda: Math.min(1.2, mn / dRef), x0, x1, y0, y1 });
   }
   const [cex, cey] = cart(ex, ey);
-  return { nos, segs, comps, dmax: dRef, dTot: dmax, est: est.map(([x, y]) => { const [X, Y] = cart(x, y); return { X, Y, rho: Math.hypot(x - ex, y - ey) / raioEst }; }), cart, centroEst: [cex, cey], LW, LH };
+  // pontos do cartão longe de qualquer impressão: ali a câmera mostra o preto do papel
+  const dSeg = (px, py, x1, y1, x2, y2) => { const vx = x2 - x1, vy = y2 - y1, L2 = vx * vx + vy * vy || 1, k = Math.max(0, Math.min(1, ((px - x1) * vx + (py - y1) * vy) / L2)); return Math.hypot(px - x1 - k * vx, py - y1 - k * vy); };
+  const caixas = [CT.icone, CT.logo, ...(CT.textos || [])].filter(Boolean);
+  const vazios = [];
+  for (let y = 40; y < LH - 30; y += 22) for (let x = 40; x < LW - 30; x += 22) {
+    let d = Infinity;
+    for (const [x1, y1, x2, y2] of CT.segmentos) d = Math.min(d, dSeg(x, y, x1, y1, x2, y2));
+    for (const [nx, ny] of CT.nos) d = Math.min(d, Math.hypot(nx - x, ny - y) - 6);
+    for (const [nx, ny] of CT.pontos || []) d = Math.min(d, Math.hypot(nx - x, ny - y) + 8);
+    for (const b of caixas) d = Math.min(d, Math.max(b.x - x, x - b.x - b.w, b.y - y, y - b.y - b.h) - 6);
+    if (d > 26) vazios.push([d, x, y]);
+  }
+  vazios.sort((a, b) => b[0] - a[0]);
+  const vaz = [];
+  for (const v of vazios) { if (vaz.every(w => Math.hypot(w[0] - v[1], w[1] - v[2]) > 220)) vaz.push([v[1], v[2]]); if (vaz.length >= 4) break; }
+  // vagas para os fogos sobre o cartão: pontos da metade de cima do papel mais longe do logo e dos textos impressos
+  const dRet = (x, y, b) => Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), Math.max(b.y - y, 0, y - b.y - b.h));
+  const cand = [];
+  for (let y = 110; y <= LH * .62; y += 16) for (let x = 90; x <= LW - 90; x += 16) {
+    let d = 400; for (const b of caixas) d = Math.min(d, dRet(x, y, b));
+    cand.push([d, x, y]);
+  }
+  cand.sort((a, b) => b[0] - a[0]);
+  const vagas = [];
+  for (const v of cand) { if (vagas.every(w => Math.hypot(w[0] - v[1], w[1] - v[2]) > 280)) vagas.push([v[1], v[2], v[0]]); if (vagas.length >= 3) break; }
+  return { nos, segs, comps, vazios: vaz.map(([x, y]) => cart(x, y)), vagas: vagas.map(([x, y, d]) => [...cart(x, y), d]), dmax: dRef, dTot: dmax, est: est.map(([x, y]) => { const [X, Y] = cart(x, y); return { X, Y, rho: Math.hypot(x - ex, y - ey) / raioEst }; }), cart, centroEst: [cex, cey], LW, LH, meiaAlt: LH / 2 / LW };
 }
 
 // ---------------------------------------------------------------- shaders (alfa pré-multiplicado válido: rgb ≤ a)
 const GLSL_ZONA = `
 uniform vec2 uRes; uniform float uPR; uniform vec4 uZ0; uniform vec4 uZ1; uniform vec4 uZ2; uniform float uZK; uniform float uZR; uniform float uZF;
-uniform float uSombra; uniform vec4 uPainel; uniform float uPainelA; uniform float uPainelR;
+uniform float uClaro; uniform vec4 uPainel; uniform float uPainelA; uniform float uPainelR;
+uniform vec4 uCartaoA; uniform vec4 uCartaoB; uniform float uCartaoK;
+vec2 pxCss(){ return vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uPR; }
+float lado(vec2 p, vec2 a, vec2 b){ vec2 e = b - a; return (e.x * (p.y - a.y) - e.y * (p.x - a.x)) / max(length(e), 1e-3); }
 float caixa(vec2 p, vec4 r){
   vec2 q = abs(p - r.xy) - r.zw + uZR;
   float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - uZR;
   return 1. - smoothstep(-uZF, uZF * .3, d);
 }
-// fundo claro: fora do painel escuro o dourado vira ouro de tinta com borda escura; dentro dele, brilho normal
-float tinta(){
-  if (uSombra <= 0.) return 0.;
-  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uPR;
+// fundo claro: só existe o que está sobre um preto — o cartão impresso (quadrilátero rastreado) ou o painel
+// ("segundo cartão"). Na toalha não se desenha nada: nem céu em tinta, nem farelo, nem fogos em palito.
+float noEscuro(){
+  if (uClaro < .5) return 1.;
+  vec2 p = pxCss();
   vec2 q = abs(p - uPainel.xy) - uPainel.zw + uPainelR;
   float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - uPainelR;
-  return uSombra * (1. - uPainelA * (1. - smoothstep(-uPainelR * .8, uPainelR * .2, d)));
+  float k = uPainelA * (1. - smoothstep(-7., -1., d));
+  if (uCartaoK > 0.) {
+    float l1 = lado(p, uCartaoA.xy, uCartaoA.zw), l2 = lado(p, uCartaoA.zw, uCartaoB.xy), l3 = lado(p, uCartaoB.xy, uCartaoB.zw), l4 = lado(p, uCartaoB.zw, uCartaoA.xy);
+    float dc = max(min(min(l1, l2), min(l3, l4)), min(min(-l1, -l2), min(-l3, -l4)));     // > 0 dentro do cartão
+    k = max(k, uCartaoK * smoothstep(1., 9., dc));
+  }
+  return k;
 }
 float clareira(float ceu){
   if (ceu < .5 || uZK <= 0.) return 1.;
-  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uPR;
+  vec2 p = pxCss();
   return 1. - uZK * max(caixa(p, uZ0), max(caixa(p, uZ1), caixa(p, uZ2)));
 }`;
 const VS_PONTOS = `
@@ -335,7 +688,7 @@ varying float vA; varying float vClaro; varying float vHalo; varying float vNuc;
 void main(){
   vA = aA; vClaro = aClaro; vHalo = aHalo; vCeu = aCeu;
   float nuc = max(aSize * uPR, 1.2);
-  float spr = nuc * (aHalo > .02 ? 4.5 : 2.2);
+  float spr = max(nuc * (aHalo > .02 ? 4.5 : 2.2), nuc + 5. * uPR);
   vNuc = nuc / spr;
   gl_Position = aA > .003 ? projectionMatrix * modelViewMatrix * vec4(position, 1.) : vec4(2., 2., 2., 1.);
   gl_PointSize = spr;
@@ -354,21 +707,16 @@ void main(){
   vec3 cN = mix(vec3(.910, .835, .639), vec3(.969, .925, .831), k);
   vec3 cH = mix(vec3(.831, .706, .416), vec3(.949, .894, .769), k * .5);
   vec3 col = (cN * nuc + cH * halo) / max(nuc + halo, 1e-4);
-  float ti = tinta();
-  col = mix(col, vec3(.66, .51, .22), ti * .6);
-  float m = clareira(vCeu > .5 ? 1. : 0.);
-  float a = clamp((nuc + halo * (1. - .6 * ti)) * vA, 0., 1.) * m * (vCeu > 1.5 ? 1. - .5 * ti : 1.);
-  float s = ti * .26 * exp(-d * d * 2.6) * (1. - nuc) * clamp(vA, 0., 1.) * m * step(vCeu, 1.5);   // disco escuro leve sob a estrela (fundo claro)
-  if (uConf > .5) { col = vec3(0., 1., 1.); s = 0.; }
-  float sa = s * (1. - a);
-  gl_FragColor = vec4(col * a + vec3(.035, .028, .02) * sa, a + sa);
+  float a = clamp((nuc + halo) * vA, 0., 1.) * clareira(vCeu > .5 ? 1. : 0.) * noEscuro();
+  if (uConf > .5) col = vec3(0., 1., 1.);
+  gl_FragColor = vec4(col * a, a);
 }`;
 const VS_LINHAS = `
 uniform float uPR; uniform vec2 uRes;
 attribute vec3 aP0; attribute vec3 aP1; attribute vec4 aEst; attribute vec3 aPD; attribute vec4 aVis; attribute vec3 aCol;
-varying vec3 vCol; varying float vA; varying float vGlow; varying float vDist; varying float vMeia; varying float vS; varying vec3 vPD; varying float vTipo; varying float vCeu;
+varying vec3 vCol; varying float vA; varying float vGlow; varying float vDist; varying float vMeia; varying float vS; varying vec3 vPD; varying float vTipo; varying float vCeu; varying float vL;
 void main(){
-  // aEst = (lado, fim, tipo: 1 linha impressa com luz, céu: 1 some na clareira); aVis = (largura px css, alfa, brilho, -)
+  // aEst = (lado, fim, tipo: 1 linha impressa com luz / 2 pegada de nó (disco), céu: 1 some na clareira); aVis = (largura px css, alfa, brilho, -)
   vec4 c0 = projectionMatrix * modelViewMatrix * vec4(aP0, 1.);
   vec4 c1 = projectionMatrix * modelViewMatrix * vec4(aP1, 1.);
   vec2 s0 = c0.xy / c0.w * uRes * .5, s1 = c1.xy / c1.w * uRes * .5;
@@ -376,42 +724,37 @@ void main(){
   d = L > 1e-4 ? d / L : vec2(1., 0.);
   vec2 n = vec2(-d.y, d.x);
   float meia = aVis.x * uPR * .5;
-  float ext = meia + 1. + max(aVis.z > .001 || aEst.z > .5 ? 5. * uPR : 0., 1.6 * uPR);
+  float ext = meia + 1. + max(aVis.z > .001 || (aEst.z > .5 && aEst.z < 1.5) ? 5. * uPR : 0., 1.6 * uPR);
   vec4 c = aEst.y < .5 ? c0 : c1;
   c.xy += n * aEst.x * ext / (uRes * .5) * c.w;
   gl_Position = aVis.y > .002 ? c : vec4(2., 2., 2., 1.);
-  vCol = aCol; vA = aVis.y * clamp(L / (1.5 * uPR), 0., 1.); vGlow = aVis.z; vDist = aEst.x * ext; vMeia = meia;
-  vS = aEst.y; vPD = aPD; vTipo = aEst.z; vCeu = aEst.w;
+  vCol = aCol; vA = aVis.y * (aEst.z > 1.5 ? 1. : clamp(L / (1.5 * uPR), 0., 1.)); vGlow = aVis.z; vDist = aEst.x * ext; vMeia = meia;
+  vS = aEst.y; vPD = aPD; vTipo = aEst.z; vCeu = aEst.w; vL = L;
 }`;
 const FS_LINHAS = `precision highp float;
 ${GLSL_ZONA}
-uniform float uConf; uniform float uFrente; uniform float uLuz;
-varying vec3 vCol; varying float vA; varying float vGlow; varying float vDist; varying float vMeia; varying float vS; varying vec3 vPD; varying float vTipo; varying float vCeu;
+uniform float uConf; uniform float uFrente; uniform float uLuz; uniform float uLuzK;
+varying vec3 vCol; varying float vA; varying float vGlow; varying float vDist; varying float vMeia; varying float vS; varying vec3 vPD; varying float vTipo; varying float vCeu; varying float vL;
 void main(){
   float d = abs(vDist);
-  float nuc = clamp(vMeia + .5 - d, 0., 1.);
+  float nuc = clamp(vMeia + .5 - (vTipo > 1.5 ? length(vec2((vS - .5) * vL, d)) : d), 0., 1.);
   float g = 1.5 * uPR;
   float glow = exp(-(d * d) / (g * g)) * vGlow * (1. - nuc);
   float luz = 1.; vec3 col = vCol;
-  if (vTipo > .5 && uLuz > .5) {
+  if (vTipo > .5 && vTipo < 1.5 && uLuz > .5) {
     // a luz corre pela rede: distância de caminho desde as pontas da estrela (em px do cartão)
     float pd = min(vPD.x + vS * vPD.z, vPD.y + (1. - vS) * vPD.z);
     float df = uFrente - pd;
     float aceso = smoothstep(-4., 10., df);
-    float cab = exp(-(df - 10.) * (df - 10.) / 1600.) * aceso;
-    float rastro = exp(-max(df, 0.) / 160.);
-    luz = aceso * (1. + .3 * rastro + .4 * cab);
-    col = mix(mix(vCol, vec3(.949, .894, .769), rastro), vec3(.969, .925, .831), clamp(cab, 0., .85));
-    glow += cab * .55 * exp(-(d * d) / (g * g * 3.)) * (1. - nuc);
+    float cab = exp(-(df - 8.) * (df - 8.) / 700.) * aceso;      // cabeça: curta e contida (nunca branco)
+    float rastro = exp(-max(df, 0.) / 170.);
+    luz = aceso * (1. + .22 * rastro + .22 * cab) * uLuzK;
+    col = mix(mix(vCol, vec3(.949, .894, .769), rastro), vec3(.969, .925, .831), clamp(cab, 0., .6));
+    glow += cab * .26 * exp(-(d * d) / (g * g * 5.)) * (1. - nuc);
   }
-  float ti = tinta();
-  col = mix(col, vec3(.66, .51, .22), ti * .6);
-  float m = clareira(vCeu);
-  float a = clamp((nuc + glow * (1. - .6 * ti)) * vA * luz, 0., 1.) * m;
-  float sb = ti * .24 * clamp(vMeia + 1.25 * uPR + .5 - d, 0., 1.) * (1. - nuc) * clamp(vA * luz, 0., 1.) * m;   // borda escura de ~1 px
-  if (uConf > .5) { col = vec3(1., 0., 1.); sb = 0.; }
-  float sa = sb * (1. - a);
-  gl_FragColor = vec4(col * a + vec3(.035, .028, .02) * sa, a + sa);
+  float a = clamp((nuc + glow) * vA * luz, 0., 1.) * clareira(vCeu) * noEscuro();
+  if (uConf > .5 && vTipo > .5 && vTipo < 1.5) col = vec3(1., 0., 1.);
+  gl_FragColor = vec4(col * a, a);
 }`;
 const VS_TEXTO = `
 uniform float uT; uniform float uAV; uniform float uAH;
@@ -426,92 +769,156 @@ void main(){
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
 }`;
 const FS_TEXTO = `precision highp float;
-uniform sampler2D uMap; uniform float uT; uniform float uAV; uniform float uAH; uniform float uQueda;
+${GLSL_ZONA}
+uniform sampler2D uMap; uniform float uT; uniform float uAV; uniform float uAH; uniform float uVx;
 varying vec2 vUv; varying vec2 vPos; varying vec4 vG; varying vec4 vR;
-float eio(float k){ return k < .5 ? 4. * k * k * k : 1. - pow(-2. * k + 2., 3.) / 2.; }
 void main(){
   vec4 c = texture2D(uMap, vUv);
-  float a;
-  if (vG.x < .5) a = uAV;
-  else if (vG.x > 1.5) a = uAH;
+  vec3 marfim = vec3(.969, .925, .831);
+  float a, w;
+  if (vG.x < .5) { a = uAV; w = .14; }
+  else if (vG.x > 1.5) { a = uAH; w = .28; }
   else {
-    // cada letra aparece de cima para baixo enquanto a sua estrela desce e pousa na linha de base
+    // cada letra acende (0,2 s, a letra inteira de uma vez: nenhum quadro mostra um E virando F) quando a sua
+    // estrela-guia desce por ela; o acendimento corre da esquerda para a direita junto com as estrelas
+    w = .3;
     float tf = vR.z + vR.w * clamp((vPos.x - vG.y) / max(1e-4, vG.z - vG.y), 0., 1.);
-    float p = eio(clamp((uT - tf) / uQueda, 0., 1.));
-    float yF = mix(vR.x, vR.y - .006, p);
-    a = smoothstep(yF - .004, yF + .004, vPos.y);
-    float bri = (p > 0. && p < 1.) ? exp(-pow((vPos.y - yF) / .014, 2.)) * .55 : 0.;
-    c.rgb = mix(c.rgb, c.a * vec3(.969, .925, .831), bri);
+    float p = clamp((uT - tf - .06) / .2, 0., 1.);
+    a = p * p * (3. - 2. * p);
+    c.rgb = mix(c.rgb, c.a * marfim, .55 * (1. - a));
   }
-  gl_FragColor = c * a;
+  // a varredura final passa de leve pelo nome e pela assinatura
+  float sw = uVx > -5. ? exp(-pow((vPos.x - uVx) / .07, 2.)) * w : 0.;
+  c.rgb = mix(c.rgb, c.a * marfim, sw);
+  gl_FragColor = c * a * noEscuro();
 }`;
 const VS_PLANO = `varying vec2 vPos; void main(){ vPos = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
-// céu noturno que se abre atrás do bloco (só em fundo claro): retângulo arredondado, borda longa e macia
+// fundo claro: "segundo cartão" no preto do cartão, cantos arredondados, borda nítida (pluma de ~2 px)
 const FS_VEU = `precision highp float;
-uniform float uA; uniform vec2 uC; uniform vec2 uH; uniform float uR; uniform float uF; uniform float uK;
+uniform float uA; uniform vec2 uC; uniform vec2 uH; uniform float uR; uniform float uF;
 varying vec2 vPos;
 void main(){
-  vec2 hh = uH * vec2(mix(.7, 1., uK), mix(.45, 1., uK));
-  vec2 q = abs(vPos - uC) - hh + uR;
+  vec2 q = abs(vPos - uC) - uH + uR;
   float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - uR;
-  float a = uA * (1. - smoothstep(-uF, uF * .4, d));
-  a += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 180.;
-  a = clamp(a, 0., 1.);
-  gl_FragColor = vec4(vec3(.043, .043, .047) * a, a);
+  float a = uA * (1. - smoothstep(-uF, uF * .5, d));
+  vec2 rel = (vPos - uC) / max(uH, vec2(1e-4));
+  float g = clamp(1. - .5 * dot(rel, rel), 0., 1.);            // céu noturno: o centro um tom acima
+  vec3 c = vec3(.040, .040, .047) + vec3(.020, .018, .016) * g;
+  gl_FragColor = vec4(c * a, a);
+}`;
+// Fogos: cada faísca é uma fita com a trajetória inteira calculada no vertex shader (arrasto + gravidade). As direções
+// vêm de uma esfera (a explosão tem volume); a cauda é feita das brasas largadas pelo caminho, que esfriam e caem
+// devagar — no começo os fios nascem do centro, depois pendem como um salgueiro de ouro e cintilam até apagar.
+const VS_FOGOS = `
+uniform float uPR; uniform vec2 uRes; uniform vec4 uB[4];   // uB: x, y, raio (px css), idade (s)
+attribute vec4 aD; attribute vec4 aS;                       // aD: direção x, y, fase, vida; aS: explosão, s (0 cabeça, 1 ponta da cauda), lado, palma
+varying float vD; varying float vM; varying float vA; varying float vTe; varying float vId; varying float vFase; varying float vPal; varying float vCab;
+vec2 traj(float te, float id, float c, float g){ float e = 1. - exp(-c * te); return vec2(aD.x * e, -aD.y * e + g * (te - e / c) + .13 * id); }
+void main(){
+  vec4 B = uB[int(aS.x + .5)];
+  float t = B.w, pal = aS.w, L = aD.w;
+  float Tc = mix(1.15, .7, pal), c = mix(2.2, 1.7, pal), g = mix(.36, .46, pal);
+  float te = max(min(t, L) - aS.y * Tc, 0.), id = t - te;
+  vec2 p0 = B.xy + B.z * traj(te, id, c, g), p1 = B.xy + B.z * traj(te + .02, id - .02, c, g);
+  vec2 d = p1 - p0; float l = length(d); d = l > 1e-4 ? d / l : vec2(0., 1.);
+  vCab = 1. - smoothstep(0., .09, aS.y);
+  // fio fino, com a cabeça em ponta (o brilho dela vem do halo) e a cauda afinando
+  vM = mix(.62, .36, aS.y) * (1. + .35 * pal) * mix(.35, 1., smoothstep(0., .035, aS.y));
+  float ext = vM + 2.4;
+  vec2 p = p0 + vec2(-d.y, d.x) * aS.z * ext, css = uRes / uPR;
+  vD = aS.z * ext; vTe = te; vId = id; vFase = aD.z; vPal = pal;
+  vA = t > 0. ? smoothstep(0., .03, t) * exp(-id / mix(.62, .34, pal)) * smoothstep(.01, .14, te) * (1. - smoothstep(.6 * L, L, te)) * (1. - smoothstep(L, L + .9, t)) * (1. - smoothstep(.85, 1., aS.y)) : 0.;
+  // a fita some inteira (nunca um vértice só, que esticaria o triângulo pela tela)
+  gl_Position = t > 0. && t < L + 1. ? vec4(p.x / css.x * 2. - 1., 1. - p.y / css.y * 2., 0., 1.) : vec4(2., 2., 2., 1.);
+}`;
+const FS_FOGOS = `precision highp float;
+${GLSL_ZONA}
+uniform float uT;
+varying float vD; varying float vM; varying float vA; varying float vTe; varying float vId; varying float vFase; varying float vPal; varying float vCab;
+float acaso(float n){ return fract(sin(n) * 43758.5453); }
+void main(){
+  float d = abs(vD);
+  float nuc = clamp((vM - d) * uPR + .5, 0., 1.);
+  float glow = exp(-d * d / 1.9) * (.15 + .42 * vCab) * (1. - nuc);
+  // cintilação: grãos ao longo da cauda, cada vez mais soltos conforme a brasa esfria
+  float gr = floor(vTe * 58.) + vFase * 91.7;
+  float cint = mix(1., .18 + 1.1 * acaso(gr * 12.9898 + floor(uT * 5. + vFase * 7.) * 4.1414), smoothstep(.08, .7, vId) * (1. - .55 * vPal));
+  float a = clamp((nuc + glow) * vA * cint, 0., 1.);
+  if (a < .004) discard;
+  a *= clareira(1.) * noEscuro();
+  vec3 col = mix(vec3(.949, .894, .769), vec3(.831, .706, .416), smoothstep(0., .45, vId + .35 * vTe));
+  col = mix(col, vec3(.620, .498, .247), .8 * smoothstep(.55, 1.5, vId + .25 * vTe));
+  gl_FragColor = vec4(col * a, a);
 }`;
 function blendPM(extra = {}) {
   return { transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
     blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, ...extra };
 }
 
-// ---------------------------------------------------------------- montagem (antes de achar o cartão)
+// ---------------------------------------------------------------- montagem (antes do toque)
 // Unidades da formação: largura do 2027 = 1, centro do 2027 na origem, y para cima.
+const K_ESCURO = .86, K_CLARO = .76, PAD_CLARO = .06, FOLGA_CEU = .035;   // 2027 / largura do quadro; no claro o painel deixa 6% de margem e 6% de respiro
+const T_DEC = 1.0, T_FIXO = 3.2, LUZ_LIGA = .52, LUZ_DESLIGA = .44;
 const T_LUZ0 = .15, T_LUZ1 = .9;           // a luz corre pelas linhas impressas
+const T_DESC = 1.0;                         // primeira onda do descolar (encostada no fim da luz)
 const DL = .55, DS = .9, ALT = .07;         // descolar (s), subir ao céu (s), altura do descolamento (largura do cartão = 1)
 const T_2027 = 2.3, PASSO_DIG = .2, DUR_DIG = .62, VOO = .9;
-const T_NOME = 3.85, QUEDA = .34;
+const T_NOME = 3.85, QUEDA = .4;
 const CAM = [   // camadas do céu: profundidade (fração da distância da câmera), escala das figuras e aparência
-  { zf: -.6, esc: .62, a: .5, aL: .28, larg: .7, glow: 0, cor: C_OURO, corL: C_ESCURO, tam: 1.25, der: .006 },
-  { zf: 0, esc: .92, a: .85, aL: .5, larg: .95, glow: .18, cor: C_CLARO, corL: C_CLARO, tam: 1.8, der: .011 },
-  { zf: .24, esc: 1.12, a: .78, aL: .46, larg: 1.15, glow: .14, cor: C_OURO, corL: C_OURO, tam: 2.3, der: .017 },
+  { zf: -.6, esc: 1.15, a: .6, aL: .36, larg: .8, glow: .06, cor: C_OURO, corL: C_OURO, tam: 1.4, der: .002 },
+  { zf: 0, esc: .95, a: .88, aL: .54, larg: .98, glow: .18, cor: C_CLARO, corL: C_CLARO, tam: 1.9, der: .003 },
+  { zf: .24, esc: 1.05, a: .85, aL: .54, larg: 1.1, glow: .16, cor: C_OURO, corL: C_OURO, tam: 2.2, der: .004 },
 ];
+// fogos (a celebração do fim): 4 foguetes escalonados a partir da varredura final (dt), que abrem em chuva de ouro.
+// Com o cartão embaixo do bloco, explodem sobre os vazios do papel preto (vaga: longe do logo e do 2027 impressos) e
+// acompanham o cartão; sem ele, na parte de baixo do quadro (fx, fy). palma: poucos cometas grossos; senão, salgueiro.
+const FOGOS = [
+  { dt: -.25, palma: 0, n: 84, vaga: 0, fx: .3, fy: .25, esc: 1 },
+  { dt: .28, palma: 1, n: 26, vaga: 1, fx: .74, fy: .1, esc: .88 },
+  { dt: .95, palma: 0, n: 72, vaga: 2, fx: .6, fy: .75, esc: .82 },
+  { dt: 1.6, palma: 0, n: 78, vaga: 0, fx: .25, fy: .3, esc: .92 },
+];
+const SOBE_FOGO = .62, NRAST = 7, KF = 16;      // subida (s), trechos do rastro do foguete, trechos da cauda de cada faísca
 function montarEfeito() {
   const { CT, IC, AL } = GEO;
   const box = $('ar'), Wc = box.clientWidth, Hc = box.clientHeight;
-  const kVid = Math.min(2, 1280 / Math.max(Wc, Hc));
-  const kN = .86 * Wc, u = px => px / kN;
+  const FR = quadroGravacao(Wc, Hc);
+  const kVid = GRAV_H / FR.h;                       // px do vídeo por px css
+  const kN = K_ESCURO * FR.w, u = px => px / kN;    // atlas desenhado na escala do modo escuro
+  const kMin = K_CLARO * FR.w;
   const S = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
   const rnd = rng(2027);
-  const A = prepararAlvo(AL), H27 = A.H, H27px = H27 * kN;
+  const A = prepararAlvo(AL), H27 = A.H;
   const C = prepararCartao(CT, IC);
 
-  // ---- tipografia ----
+  // ---- tipografia (unidades) ----
   const razao = razaoCaixaAlta(500);
-  const capV = Math.max(10.5, .135 * H27px), fV = capV / razao, gapV = .3 * H27px;
-  const capH = Math.max(8, .09 * H27px), fH = capH / razao;
-  const plano = nome ? planejarNome(nome.toLocaleUpperCase('pt-BR'), .96 * Wc, .9 * Wc, .45 * H27px, 40 / kVid) : null;
+  const capV = Math.max(u(10.5), .135 * H27), fV = capV / razao, gapV = .3 * H27;
+  const capH = Math.max(u(8), .09 * H27), fH = capH / razao;
+  const plano = nome ? planejarNome(nome.toLocaleUpperCase('pt-BR'), .97, .45 * H27, 34 / kVid / kMin) : null;
   const nL = plano ? plano.linhas.length : 0, capN = plano ? plano.cap : 0, entreN = capN * 1.58;
-  const gapN = .36 * H27px, gapH = (nL ? .44 : .5) * H27px;
-  const yBaseV = H27 / 2 + u(gapV), yTopo = yBaseV + u(capV);
-  const basesN = []; for (let i = 0; i < nL; i++) basesN.push(-H27 / 2 - u(gapN + capN + i * entreN));
+  const gapN = .36 * H27, gapH = (nL ? .44 : .5) * H27;
+  const yBaseV = H27 / 2 + gapV, yTopo = yBaseV + capV;
+  const basesN = []; for (let i = 0; i < nL; i++) basesN.push(-H27 / 2 - (gapN + capN + i * entreN));
   const yUlt = nL ? basesN[nL - 1] : -H27 / 2;
-  const yBaseH = yUlt - u(gapH + capH);
+  const yBaseH = yUlt - (gapH + capH);
+  const hEst = 2.3 * capH, wEst = hEst * 416 / 410, gEst = .75 * capH;         // estrela da marca na assinatura (a forma simplificada do verso)
+  const yBaixo = yBaseH - (hEst - capH) / 2;                                       // base do bloco (pé da estrela)
 
-  // atlas de texto: uma faixa por linha (VAMOS BRINDAR, linhas do nome, HORIZONT)
+  // atlas de texto: uma faixa por linha (VAMOS BRINDAR, linhas do nome, estrela + HORIZONT)
   const g0 = document.createElement('canvas').getContext('2d');
   const itens = [];
-  g0.font = `500 ${fV}px ${FONTE}`;
-  const wV = .84 * kN, trV = Math.max(.2 * fV, (wV - largTrack(g0, 'VAMOS BRINDAR', 0)) / 12);
-  itens.push({ grupo: 0, s: 'VAMOS BRINDAR', f: fV, tr: trV, cap: capV, cor: '#E8D5A3', base: yBaseV });
-  if (plano) plano.linhas.forEach((l, i) => itens.push({ grupo: 1, s: l, f: plano.f, tr: plano.tr, cap: capN, cor: '#ECDCB4', base: basesN[i], linha: i }));
-  itens.push({ grupo: 2, s: 'HORIZONT', f: fH, tr: .55 * fH, cap: capH, cor: '#D4B46A', base: yBaseH });
+  g0.font = `500 ${fV * kN}px ${FONTE}`;
+  const wV = .84, trV = Math.max(.2 * fV * kN, (wV * kN - largTrack(g0, 'VAMOS BRINDAR', 0)) / 12);
+  itens.push({ grupo: 0, s: 'VAMOS BRINDAR', f: fV * kN, tr: trV, cap: capV * kN, cor: '#E8D5A3', base: yBaseV });
+  if (plano) plano.linhas.forEach((l, i) => itens.push({ grupo: 1, s: l, f: plano.f * kN, tr: plano.tr * kN, cap: capN * kN, cor: '#ECDCB4', base: basesN[i], linha: i }));
+  itens.push({ grupo: 2, s: 'HORIZONT', f: fH * kN, tr: .55 * fH * kN, cap: capH * kN, cor: '#D4B46A', base: yBaseH, est: { w: wEst * kN, h: hEst * kN, g: gEst * kN } });
   let atlasW = 0, atlasH = 0;
   for (const it of itens) {
     g0.font = `500 ${it.f}px ${FONTE}`;
-    it.w = largTrack(g0, it.s, it.tr); it.pad = Math.ceil(it.f * .5);
+    it.wt = largTrack(g0, it.s, it.tr); it.w = it.wt + (it.est ? it.est.w + it.est.g : 0); it.pad = Math.ceil(it.f * .5);
     it.bw = Math.ceil(it.w + 2 * it.pad); it.bh = Math.ceil(it.cap + 2 * it.pad + it.f * .25);
     it.y0 = atlasH; atlasH += it.bh + 2; atlasW = Math.max(atlasW, it.bw);
-    // centros das letras (px a partir da esquerda do texto)
     it.cx = []; let x = 0;
     for (const ch of it.s) { const w = g0.measureText(ch).width; if (ch !== ' ') it.cx.push(x + w / 2); x += w + it.tr; }
   }
@@ -519,46 +926,47 @@ function montarEfeito() {
   const ga = atlas.getContext('2d'); ga.scale(S, S); ga.textBaseline = 'alphabetic';
   for (const it of itens) {
     ga.font = `500 ${it.f}px ${FONTE}`;
-    const esc = () => { let x = it.pad; for (const ch of it.s) { ga.fillText(ch, x, it.y0 + it.pad + it.cap); x += ga.measureText(ch).width + it.tr; } };
+    const x0 = it.pad + (it.est ? it.est.w + it.est.g : 0);
+    const esc = () => { let x = x0; for (const ch of it.s) { ga.fillText(ch, x, it.y0 + it.pad + it.cap); x += ga.measureText(ch).width + it.tr; } };
     ga.fillStyle = it.cor; ga.shadowColor = 'rgba(10,8,5,.55)'; ga.shadowBlur = 2.5 * S; ga.shadowOffsetY = .5 * S; esc();
     ga.shadowColor = 'transparent'; esc();
+    if (it.est) desenharEstrela(ga, it.pad, it.y0 + it.pad + it.cap / 2 - it.est.h / 2, it.est.w, it.est.h, Math.max(.7, .06 * it.est.h));
   }
 
-  // ---- zona do bloco (clareira) e painel ----
+  // ---- zona do bloco (clareira) ----
   const mx = u(16), my = u(14);
   const wN = plano ? Math.max(...itens.filter(i => i.grupo === 1).map(i => u(i.w))) : 0, wH = u(itens[itens.length - 1].w);
-  const baixo0 = nL ? -H27 / 2 - u(gapN) / 2 : -H27 / 2 - u(gapH) / 2;
+  const baixo0 = nL ? -H27 / 2 - gapN / 2 : -H27 / 2 - gapH / 2;
   const zonas = [];
-  zonas.push([0, (yTopo + my + baixo0) / 2, Math.max(.5, wV / kN / 2) + mx, (yTopo + my - baixo0) / 2]);
+  zonas.push([0, (yTopo + my + baixo0) / 2, Math.max(.5, wV / 2) + mx, (yTopo + my - baixo0) / 2]);
   let topoZ = baixo0;
-  if (nL) { const b = yUlt - u(gapH) / 2; zonas.push([0, (topoZ + b) / 2, wN / 2 + mx, (topoZ - b) / 2]); topoZ = b; }
-  zonas.push([0, (topoZ + yBaseH - my) / 2, wH / 2 + mx, (topoZ - (yBaseH - my)) / 2]);
+  if (nL) { const b = yUlt - gapH / 2; zonas.push([0, (topoZ + b) / 2, wN / 2 + mx, (topoZ - b) / 2]); topoZ = b; }
+  zonas.push([0, (topoZ + yBaixo - my) / 2, wH / 2 + mx, (topoZ - (yBaixo - my)) / 2]);
   while (zonas.length < 3) zonas.push([0, 0, -1, -1]);
-  const zTopo = yTopo + my, zBase = yBaseH - my, meiaBloco = Math.max(.5, wN / 2, wH / 2);
+  const zTopo = yTopo + my, zBase = yBaixo - my, meiaBloco = Math.max(.5, wN / 2, wH / 2);
+  const padU = PAD_CLARO / K_CLARO;
 
-  // ---- céu: faixa acima do bloco. Constelações da metade de cima do cartão sobem inteiras para ela;
-  // as da metade de baixo (e os fragmentos da sangria) alimentam o 2027 e o nome. ----
-  const ceuTopo = zTopo + .66;                  // a faixa continua para fora da tela quando o cartão está mais alto
-  const bY0 = zTopo + .035, bY1 = ceuTopo, XM = .6;
+  // ---- céu: faixa acima do bloco. As maiores constelações sobem inteiras para ela (até 4 figuras, sem
+  // espelhar); as pequenas e as da metade de baixo do cartão alimentam o 2027 e o nome. ----
+  const HB = .3, bY0 = zTopo, bY1 = zTopo + HB, XM = .5;       // faixa do céu na escala 1 (enquadrar() ajusta a altura)
   const ehMinusculo = c => c.segs.length <= 2 && c.len < 140;
-  const LADO = [-1, 1, 1], ROT = [-.07, .03, .1];
+  const ROT = [-.05, .03, .08];
   const comps = C.comps;
   const ordem = comps.map((c, i) => i).sort((a, b) => comps[b].len - comps[a].len);
-  // empacotador simples de figuras na faixa (sobreposição custa caro; perto da posição natural é melhor)
-  const colocadas = [];
-  const colocar = (w, h, px, py, peso) => {
+  // pontos já ocupados do céu (amostras das linhas): o eco procura o vão mais livre, sem encostar em figura nenhuma
+  const ocupado = [];
+  const ocupar = (c, P) => { for (const k of c.segs) { const a = P.get(C.segs[k].a), b = P.get(C.segs[k].b), m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .03)); for (let i = 0; i <= m; i++) ocupado.push([mix(a[0], b[0], i / m), mix(a[1], b[1], i / m)]); } };
+  const vaoLivre = f => {
     let best = null;
-    for (let iy = 0; iy <= 8; iy++) for (let ix = 0; ix <= 12; ix++) {
-      const x = w >= 2 * XM ? 0 : -XM + w / 2 + (2 * XM - w) * ix / 12, y = bY0 + h / 2 + Math.max(0, bY1 - bY0 - h) * iy / 8;
-      let ov = 0;
-      for (const r of colocadas) { const ox = Math.min(x + w / 2, r[2]) - Math.max(x - w / 2, r[0]), oy = Math.min(y + h / 2, r[3]) - Math.max(y - h / 2, r[1]); if (ox > 0 && oy > 0) ov += ox * oy * r[4]; }
-      const k = ov * 60 * peso + Math.hypot(x - px, (y - py) * 1.4) * .25;
-      if (!best || k < best.k) best = { k, x, y };
+    for (let iy = 0; iy <= 8; iy++) for (let ix = 0; ix <= 30; ix++) {
+      const x = -XM + f.w / 2 + (2 * XM - f.w) * ix / 30, y = bY0 + .015 + f.h / 2 + Math.max(0, HB - .015 - f.h) * iy / 8;
+      let d = Infinity;
+      for (const [a, b] of f.P.values()) for (const o of ocupado) { const q = (x + a - f.ox - o[0]) ** 2 + (y + b - f.oy - o[1]) ** 2; if (q < d) d = q; }
+      const k = Math.min(.1, Math.sqrt(d)) - .02 * Math.abs(x);
+      if (!best || k > best.k) best = { k, x, y, d: Math.sqrt(d) };
     }
-    colocadas.push([best.x - w / 2, best.y - h / 2, best.x + w / 2, best.y + h / 2, peso]);
     return best;
   };
-  // posições de uma figura (nós -> [x, y] relativos ao centróide), escala, espelho e giro
   const figura = (c, esc, lado, rot) => {
     const cs = Math.cos(rot), sn = Math.sin(rot), P = new Map();
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -572,107 +980,141 @@ function montarEfeito() {
   const totLen = comps.reduce((s, c) => s + c.len, 0), metaAlim = Math.min(.5 * totLen, Math.max(900, needAlvo * 6.5));
   let lenAlim = 0;
   for (const c of comps) { c.alim = ehMinusculo(c); if (c.alim) lenAlim += c.len; }
-  for (const c of [...comps].sort((a, b) => a.gy - b.gy)) { if (lenAlim >= metaAlim) break; if (!c.alim) { c.alim = true; lenAlim += c.len; } }
-  let iCeu = 0;
+  // as três maiores figuras são o céu; o resto alimenta o texto (se faltar material, a menor das três também)
+  const doCeu = ordem.filter(ci => !comps[ci].alim).slice(0, 3);
+  for (const ci of ordem) if (!comps[ci].alim && !doCeu.includes(ci)) { comps[ci].alim = true; lenAlim += comps[ci].len; }
+  while (doCeu.length > 1 && lenAlim < .8 * metaAlim) { const c = comps[doCeu.pop()]; c.alim = true; lenAlim += c.len; }
+  const iCeu = doCeu.length;
+  {
+    // lado a lado, na ordem em que estão no cartão (os voos não se cruzam), de margem a margem
+    const figs = doCeu.map((ci, i) => {
+      const c = comps[ci], L = [1, 2, 0][i], rot = ROT[L], f0 = figura(c, 1, 1, rot);
+      c.L = L;
+      return { c, rot, esc: Math.min(CAM[L].esc, HB * [.72, 1, .97][L] / Math.max(.01, f0.h), .62 / Math.max(.01, f0.w)), w: f0.w, h: f0.h, alt: [.8, .5, .35][L] };
+    }).sort((a, b) => a.c.gx - b.c.gx);
+    const soma = figs.reduce((t, f) => t + f.w * f.esc, 0), cabe = Math.min(1, (2 * XM - .08 * (figs.length - 1)) / Math.max(.01, soma));
+    const vao = figs.length > 1 ? (2 * XM - soma * cabe) / (figs.length - 1) : 0;
+    let x = figs.length > 1 ? -XM : -soma * cabe / 2;
+    for (const g of figs) {
+      const f = figura(g.c, g.esc * cabe, 1, g.rot), px = x + f.w / 2, py = bY0 + f.h / 2 + (HB - f.h) * g.alt;
+      x += f.w + vao; g.c.cu = px;
+      for (const v of f.P.values()) { v[0] += px - f.ox; v[1] += py - f.oy; }
+      ocupar(g.c, f.P);
+      for (const [i, [a, b]] of f.P) { C.nos[i].su = a; C.nos[i].sv = b; }
+    }
+  }
   for (const ci of ordem) {
-    const c = comps[ci], nu = c.gx / .5, nv = c.gy / .2857;
-    c.L = c.alim ? 1 : [1, 2, 0][iCeu++ % 3];
+    const c = comps[ci], nu = c.gx / .5, nv = c.gy / C.meiaAlt;
+    if (c.alim) c.L = 1;
     const L = CAM[c.L];
     c.zf = L.zf; c.der = L.der;
-    c.tL = .88 + .45 * c.onda; c.tS = c.tL + .3; c.arco = (rnd() - .5) * .16;
+    c.tL = T_DESC + .45 * c.onda; c.tS = c.tL + .3; c.arco = (rnd() - .5) * .16;
     if (c.alim) {
+      c.cu = null;
       // sobe para dentro da área do texto, onde se desfaz em estrelas
       const f = figura(c, 1, 1, 0), sx = nu * .4, sy = (zTopo + zBase) / 2 + nv * .25;
       for (const [i, [x, y]] of f.P) { C.nos[i].su = sx + x; C.nos[i].sv = sy + y; }
+      // no claro, voa inteira para dentro da caixa do 2027 (onde o painel se abre) antes de se desfazer
+      const f1 = figura(c, 1, 1, 0), ec = Math.min(1, .17 / Math.max(.01, f1.h), .26 / Math.max(.01, f1.w)), fc = figura(c, ec, 1, 0);
+      const cxC = clampA(nu * .34, Math.max(0, .46 - fc.w / 2)), cyC = clampA(nv * .05, Math.max(0, H27 / 2 - .015 - fc.h / 2));
+      for (const [i, [x, y]] of fc.P) { C.nos[i].suC = cxC + x - fc.ox; C.nos[i].svC = cyC + y - fc.oy; }
       continue;
     }
-    let esc = L.esc; const f0 = figura(c, 1, LADO[c.L], ROT[c.L]);
-    esc = Math.min(esc, (bY1 - bY0) * .8 / Math.max(.01, f0.h), 1.1 / Math.max(.01, f0.w));
-    const f = figura(c, esc, LADO[c.L], ROT[c.L]);
-    const p = colocar(f.w, f.h, nu * XM * .7 * LADO[c.L], bY0 + f.h / 2 + .06, 1);
-    for (const [i, [x, y]] of f.P) { C.nos[i].su = p.x + x - f.ox; C.nos[i].sv = p.y + y - f.oy; }
   }
 
   // ---- elementos (estrelas) ----
   const els = [];
-  const novo = o => { els.push(Object.assign({ alvo: -1, letra: -1, dep: 99, arr: 99, fase: rnd() * 6.283, freq: 1.3 + rnd() * 2.2, pi: -1 }, o)); return els.length - 1; };
+  const novo = o => { els.push(Object.assign({ alvo: -1, letra: -1, dep: 99, arr: 99, fase: rnd() * 6.283, freq: 1.3 + rnd() * 2.2, pi: -1, jx: 0, jy: 0 }, o)); return els.length - 1; };
   const elDoNo = new Int32Array(C.nos.length).fill(-1);
   C.nos.forEach((n, i) => {
     if (n.c < 0) return;
-    const c = comps[n.c], L = CAM[c.L];
-    const tamCard = Math.max(1.1, .72 * n.r);      // ~ o diâmetro do ponto impresso no cartão visto na tela
-    elDoNo[i] = novo({ tipo: n.real ? 0 : 6, c: n.c, cx: n.X, cy: n.Y, su: n.su, sv: n.sv, tLuz: T_LUZ0 + (T_LUZ1 - T_LUZ0) * n.pd / C.dmax,
-      tamCard, tamCeu: L.tam * (n.r >= 2.6 ? 1.35 : n.r >= 2 ? 1.12 : 1), aCeu: L.a * (.75 + .25 * rnd()) });
+    const c = comps[n.c], L = CAM[c.L], ang = rnd() * 6.283, rj = .012 + .03 * rnd();
+    const tamCard = Math.max(1.1, .72 * n.r);
+    elDoNo[i] = novo({ tipo: n.real ? 0 : 6, c: n.c, cu: c.cu, cx: n.X, cy: n.Y, su: n.su, sv: n.sv, suC: n.suC ?? n.su, svC: n.svC ?? n.sv, tLuz: T_LUZ0 + (T_LUZ1 - T_LUZ0) * n.pd / C.dmax,
+      tamCard, tamCeu: L.tam * (n.r >= 2.6 ? 1.35 : n.r >= 2 ? 1.12 : 1), aCeu: L.a * (.75 + .25 * rnd()), jx: c.alim ? Math.cos(ang) * rj : 0, jy: c.alim ? Math.sin(ang) * rj : 0 });
   });
-  // linhas das constelações que alimentam: quebram em estrelas
+  // linhas das constelações que alimentam: quebram em estrelas (que se espalham um pouco antes de voar)
   const fontes = [];
   els.forEach((e, i) => { if (e.tipo === 0 && comps[e.c].alim) fontes.push(i); });
   let lenA = 0; for (const s of C.segs) if (comps[s.c].alim) lenA += s.len;
   const passo = Math.min(30, Math.max(5, lenA / Math.max(1, (needAlvo - fontes.length) * 1.1)));
+  const jit = () => { const ang = rnd() * 6.283, r = .012 + .032 * rnd(); return [Math.cos(ang) * r, Math.sin(ang) * r]; };
   for (const s of C.segs) {
     if (!comps[s.c].alim) continue;
     const A0 = C.nos[s.a], B0 = C.nos[s.b], m = Math.max(1, Math.round(s.len / passo));
     for (let k = 1; k < m; k++) {
-      const q = k / m;
-      fontes.push(novo({ tipo: 1, c: s.c, cx: mix(A0.X, B0.X, q), cy: mix(A0.Y, B0.Y, q), su: mix(A0.su, B0.su, q), sv: mix(A0.sv, B0.sv, q), tamCeu: 1.3, aCeu: .8 }));
+      const q = k / m, [jx, jy] = jit();
+      fontes.push(novo({ tipo: 1, c: s.c, cx: mix(A0.X, B0.X, q), cy: mix(A0.Y, B0.Y, q), su: mix(A0.su, B0.su, q), sv: mix(A0.sv, B0.sv, q),
+        suC: mix(A0.suC, B0.suC, q), svC: mix(A0.svC, B0.svC, q), tamCeu: 1.3, aCeu: .8, jx, jy }));
     }
   }
-  while (fontes.length < needAlvo) { const b = els[fontes[Math.floor(rnd() * fontes.length)]]; fontes.push(novo({ ...b, tipo: 1, tamCeu: 1.3, aCeu: .8, fase: rnd() * 6.283 })); }
+  while (fontes.length < needAlvo) { const b = els[fontes[Math.floor(rnd() * fontes.length)]]; const [jx, jy] = jit(); fontes.push(novo({ ...b, tipo: 1, tamCeu: 1.3, aCeu: .8, fase: rnd() * 6.283, jx, jy })); }
   // poeira dourada: sobe do papel e fica no céu, fora da zona do texto
   const naZona = (x, y, f = 0) => { for (const z of zonas) if (z[2] > 0 && Math.abs(x - z[0]) < z[2] + f && Math.abs(y - z[1]) < z[3] + f) return true; return false; };
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < 140; i++) {
     let sx, sy, k = 0;
-    do { sx = (rnd() - .5) * 1.3; sy = mix(zBase - .3, ceuTopo, rnd()); k++; } while (naZona(sx, sy, .03) && k < 30);
-    const [cx, cy] = C.cart(30 + rnd() * 990, 20 + rnd() * 560);
-    novo({ tipo: 2, cx, cy, su: sx, sv: sy, zf: mix(-.6, .25, rnd()), t0: .95 + rnd() * .9, dur: 1.15, a: .28 + rnd() * .4, tam: 1 + rnd() * 1.1, der: .004 + rnd() * .012 });
+    do { sx = (rnd() - .5) * 1.1; sy = mix(zBase - .25, bY1 + .03, rnd()); k++; } while (naZona(sx, sy, .03) && k < 30);
+    const [cx, cy] = C.cart(30 + rnd() * (C.LW - 60), 20 + rnd() * (C.LH - 40));
+    novo({ tipo: 2, cx, cy, su: sx, sv: sy, zf: mix(-.6, .25, rnd()), t0: .95 + rnd() * .9, dur: 1.15, a: .28 + rnd() * .4, tam: 1 + rnd() * 1.1, der: .004 + rnd() * .01 });
   }
-  // eco: céu profundo (as mesmas figuras, espelhadas e menores) que surge ao fundo enquanto as constelações sobem
+  // eco: céu profundo (duas figuras pequenas, espelhadas, nos vãos da faixa) que surge ao fundo
   const linhasEco = [];
+  let nEco = 0;
   for (const ci of ordem) {
     const c = comps[ci];
-    if (ehMinusculo(c) || c.segs.length < 4 || linhasEco.length > 40) continue;
-    const nu = c.gx / .5, f0 = figura(c, 1, -1, .15), esc = Math.min(.5, (bY1 - bY0) * .55 / Math.max(.01, f0.h));
-    const f = figura(c, esc, -1, .15), p = colocar(f.w, f.h, -nu * XM * .8, bY0 + (bY1 - bY0) * (.35 + .4 * rnd()), .35);
-    const t0 = 1.7 + .55 * rnd(), id = new Map();
-    for (const [i, [x, y]] of f.P) { const n = C.nos[i]; id.set(i, novo({ tipo: n.real ? 4 : 7, su: p.x + x - f.ox, sv: p.y + y - f.oy, t0, a: .42 + .2 * rnd(), tam: n.r >= 2.6 ? 1.5 : 1.15 })); }
+    if (nEco >= 2 || ehMinusculo(c) || c.segs.length < 4) continue;
+    const f0 = figura(c, 1, -1, .15), esc = Math.min(.4, HB * .42 / Math.max(.01, f0.h), .14 / Math.max(.01, f0.w));
+    const f = figura(c, esc, -1, .15), p = vaoLivre(f);
+    if (p.d < .03) break;                        // não há vão: melhor o céu limpo
+    for (const v of f.P.values()) { v[0] += p.x - f.ox; v[1] += p.y - f.oy; }
+    ocupar(c, f.P);
+    nEco++;
+    const t0 = 1.8 + .5 * rnd(), id = new Map();
+    for (const [i, [x, y]] of f.P) { const n = C.nos[i]; id.set(i, novo({ tipo: n.real ? 4 : 7, cu: p.x, su: x, sv: y, t0, a: .4 + .2 * rnd(), tam: n.r >= 2.6 ? 1.45 : 1.1 })); }
     for (const k of c.segs) linhasEco.push({ a: id.get(C.segs[k].a), b: id.get(C.segs[k].b), t0 });
   }
   // estrela do logo: pulsa uma vez no papel
   for (let i = 0; i < C.est.length; i += 2) novo({ tipo: 3, cx: C.est[i].X, cy: C.est[i].Y, rho: C.est[i].rho });
 
-  // ---- alvos: 2027 + fileira do nome; casamento fonte -> alvo sem cruzamentos (ordena por x e troca) ----
+  // ---- alvos: 2027 + estrelas-guia do nome; casamento fonte -> alvo sem cruzamentos (ordena por x e troca) ----
   const alvos = [];
   A.pts.forEach((p, j) => {
     const k = A.digito[j] < 0 ? 0 : A.digito[j];
     alvos.push({ x: p[0], y: p[1], t: T_2027 + k * PASSO_DIG + DUR_DIG * A.dist[j] / A.dmax[k], j });
   });
   const letras = [];
+  let tPouso = 0, tLinha = T_NOME;
   if (plano) {
     const nomes = itens.filter(i => i.grupo === 1), tot = nomes.reduce((s, i) => s + i.cx.length, 0);
     const st = Math.min(.075, .95 / Math.max(1, tot - 1));
-    let ant = 0;
     nomes.forEach((it, li) => {
       const x0 = -u(it.w) / 2, xs = it.cx.map(c => x0 + u(c));
-      const xL = xs[0], xR = xs[xs.length - 1], t0 = T_NOME + st * ant + .1 * li, D = st * Math.max(0, xs.length - 1);
-      const rowY = it.base + u(it.cap) + u(Math.min(.55 * it.cap, li ? .32 * (entreN - capN) : .45 * gapN));
+      const xL = xs[0], xR = xs[xs.length - 1], t0 = tLinha, D = st * Math.max(0, xs.length - 1);
+      tLinha = t0 + D + .3;                                  // a linha seguinte só começa quando esta acabou de acender
+      const rowY = it.base + u(it.cap) + Math.min(.55 * u(it.cap), li ? .32 * (entreN - capN) : .45 * gapN);
       it.rev = [xL, xR, t0, D, rowY];
       xs.forEach(x => {
         const tf = t0 + D * (xR - xL > 1e-6 ? (x - xL) / (xR - xL) : 0);
-        letras.push({ x, row: rowY, base: it.base, tf });
-        alvos.push({ x, y: rowY, t: 3.5 + .1 * (x + .5) + .08 * li, letra: letras.length - 1 });
+        // cada estrela chega em movimento ~0,2 s antes da sua letra, no centro dela
+        // a fileira é desencontrada (nunca uma régua de pontos)
+        const dy = (rnd() - .5) * (li ? .25 * (entreN - capN) : .46 * gapN), row = rowY + dy;
+        letras.push({ x, row, base: it.base, tf, fe: .3 * u(it.cap) });
+        alvos.push({ x, y: row, t: tf - .2, letra: letras.length - 1 });
+        tPouso = Math.max(tPouso, tf + QUEDA);
       });
-      ant += xs.length;
     });
   }
+  // assinatura depois que o nome inteiro acendeu; varredura (o ponto final) logo depois de o nome pousar
+  const tAssin = Math.max(4.75, (plano ? tLinha - .3 + .26 : T_NOME) - .1);
+  const tVarre = Math.max(5.2, tPouso + .08, tAssin + .45);
   const NA = alvos.length;
   const fonteSel = fontes.slice();
-  // fontes em excesso: as que estão mais longe do bloco viram poeira e se apagam
   fonteSel.sort((a, b) => Math.abs(els[a].sv - (zTopo + zBase) / 2) - Math.abs(els[b].sv - (zTopo + zBase) / 2));
   const usadas = fonteSel.slice(0, NA);
   usadas.sort((a, b) => els[a].su - els[b].su);
   const ordA = alvos.map((_, i) => i).sort((a, b) => alvos[a].x - alvos[b].x);
   const par = new Array(NA); ordA.forEach((ai, k) => { par[ai] = usadas[k]; });
-  const custo = (ai, ei) => { const e = els[ei], a = alvos[ai]; return (e.su - a.x) ** 2 + (e.sv - a.y) ** 2; };
+  const custo = (ai, ei) => { const e = els[ei], a = alvos[ai]; return (e.su + e.jx - a.x) ** 2 + (e.sv + e.jy - a.y) ** 2; };
   for (let passada = 0; passada < 6; passada++) {
     let mudou = false;
     for (let i = 0; i < NA; i++) for (let j = i + 1; j < NA; j++) {
@@ -680,47 +1122,82 @@ function montarEfeito() {
     }
     if (!mudou) break;
   }
+  // desfazer: as linhas de cada constelação que alimenta se apagam e ela vira uma nuvem de estrelas antes de voar
+  for (const c of comps) c.tU = c.alim ? c.tS + .2 : 99;
   const elAlvo = new Int32Array(A.pts.length).fill(-1);
   for (let ai = 0; ai < NA; ai++) {
     const e = els[par[ai]], a = alvos[ai], c = comps[e.c];
-    e.arr = a.t; e.dep = Math.max(c.tS + .3, a.t - VOO);
+    e.arr = a.t; e.dep = Math.max(c.tU + .3 + .15 * rnd(), a.t - VOO);
     if (a.letra >= 0) { e.letra = a.letra; e.ax = a.x; e.ay = a.y; }
     else { e.alvo = a.j; e.ax = a.x; e.ay = a.y; e.pr = A.princ.has(a.j); elAlvo[a.j] = par[ai]; }
   }
-  // desfazer: as linhas de cada constelação que alimenta se apagam quando sai a primeira estrela
-  for (const c of comps) c.tU = c.alim ? c.tS + .2 : 99;
-  for (const e of els) if ((e.alvo >= 0 || e.letra >= 0) && e.c !== undefined) { const c = comps[e.c]; c.tU = Math.min(c.tU, Math.max(c.tS + .12, e.dep - .12)); }
+  // claro: o painel se abre quando as figuras do céu já estão chegando ao lugar delas (nunca vazio)
+  const tAbre = Math.max(1.75, Math.min(...comps.map(c => c.tS + (c.alim ? .6 : .66) * DS)));
+
+  // ---- fogos (elementos e partículas) ----
+  const fogos = FOGOS.map(f => {
+    const vg = C.vagas.length ? C.vagas[f.vaga % C.vagas.length] : null;
+    return { ...f, t: tVarre + f.dt, vg, noCartao: false, decidido: false, cab: novo({ tipo: 8 }), flash: novo({ tipo: 9 }), B: new THREE.Vector4(0, 0, 0, -1) };
+  });
+  const nFa = FOGOS.reduce((s, f) => s + f.n, 0), VF = (KF + 1) * 2;
+  const fD = new Float32Array(nFa * VF * 4), fS = new Float32Array(nFa * VF * 4), fI = new Uint16Array(nFa * KF * 6);
+  { let k = 0;
+    FOGOS.forEach((f, b) => {
+      const r = rng(91 + 17 * b), giro = r() * 6.283, inc = (r() - .5) * .9;
+      for (let i = 0; i < f.n; i++, k++) {
+        // espiral de Fibonacci na esfera, inclinada e com um pouco de acaso
+        const y = 1 - 2 * (i + .5) / f.n, ra = Math.sqrt(1 - y * y), an = i * 2.39996 + giro + .3 * (r() - .5);
+        let dx = ra * Math.cos(an), dy = y, dz = ra * Math.sin(an);
+        const ci = Math.cos(inc), si = Math.sin(inc); [dy, dz] = [dy * ci - dz * si, dy * si + dz * ci];
+        const v = (f.palma ? .92 + .2 * r() : .84 + .26 * r()) / (1 - .16 * dz), fase = r(), vida = f.palma ? 1.5 + .4 * r() : 1.9 + .7 * r();
+        for (let s = 0; s <= KF; s++) for (let l = 0; l < 2; l++) {
+          const o = (k * VF + s * 2 + l) * 4;
+          fD[o] = dx * v; fD[o + 1] = dy * v; fD[o + 2] = fase; fD[o + 3] = vida;
+          fS[o] = b; fS[o + 1] = Math.pow(s / KF, 1.25); fS[o + 2] = l ? 1 : -1; fS[o + 3] = f.palma;
+        }
+        for (let s = 0; s < KF; s++) { const a = k * VF + s * 2; fI.set([a, a + 1, a + 2, a + 2, a + 1, a + 3], (k * KF + s) * 6); }
+      }
+    }); }
 
   // ---- buffers de pontos ----
   const vis = []; els.forEach((e, i) => { if (e.tipo !== 6 && e.tipo !== 7) { e.pi = vis.length; vis.push(i); } });
   const NP = vis.length;
   const gP = new THREE.BufferGeometry();
   const pPos = new Float32Array(NP * 3), pSize = new Float32Array(NP), pA = new Float32Array(NP), pClaro = new Float32Array(NP), pHalo = new Float32Array(NP), pCeu = new Float32Array(NP);
-  vis.forEach((i, k) => { const e = els[i]; pCeu[k] = e.tipo === 2 ? 2 : (e.tipo === 4 || (e.tipo === 0 && !comps[e.c].alim)) ? 1 : 0; });
+  vis.forEach((i, k) => { const e = els[i]; pCeu[k] = e.tipo === 2 ? 2 : (e.tipo === 4 || e.tipo >= 8 || (e.tipo === 0 && !comps[e.c].alim)) ? 1 : 0; });
   const din = (g, nomeA, arr, k) => { const a = new THREE.BufferAttribute(arr, k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(nomeA, a); return a; };
   din(gP, 'position', pPos, 3); din(gP, 'aSize', pSize, 1); din(gP, 'aA', pA, 1); din(gP, 'aClaro', pClaro, 1); din(gP, 'aHalo', pHalo, 1);
   gP.setAttribute('aCeu', new THREE.BufferAttribute(pCeu, 1));
   const uni = { uPR: { value: 1 }, uRes: { value: new THREE.Vector2(1, 1) }, uZ0: { value: new THREE.Vector4() }, uZ1: { value: new THREE.Vector4() }, uZ2: { value: new THREE.Vector4() },
-    uZK: { value: 0 }, uZR: { value: 12 }, uZF: { value: 14 }, uSombra: { value: 0 }, uPainel: { value: new THREE.Vector4() }, uPainelA: { value: 0 }, uPainelR: { value: 20 }, uConf: { value: CONF ? 1 : 0 }, uFrente: { value: 0 }, uLuz: { value: 1 } };
+    uZK: { value: 0 }, uZR: { value: 12 }, uZF: { value: 14 }, uClaro: { value: 0 },
+    uPainel: { value: new THREE.Vector4() }, uPainelA: { value: 0 }, uPainelR: { value: 20 }, uCartaoA: { value: new THREE.Vector4() }, uCartaoB: { value: new THREE.Vector4() }, uCartaoK: { value: 0 },
+    uConf: { value: CONF ? 1 : 0 }, uFrente: { value: 0 }, uLuz: { value: 1 }, uLuzK: { value: 0 } };
   const pontos = new THREE.Points(gP, new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VS_PONTOS, fragmentShader: FS_PONTOS, ...blendPM() }));
   pontos.frustumCulled = false; pontos.renderOrder = 3;
 
-  // ---- buffers de linhas: impressas (sobem), eco, 2027 ----
+  // ---- buffers de linhas (uma chamada): pegadas no papel, impressas (sobem), eco, 2027, rastros das estrelas-guia, fogos ----
+  const pegadas = [];
+  for (const s of C.segs) if (s.c >= 0) pegadas.push({ c: s.c, a: s.a, b: s.b, no: -1 });
+  C.nos.forEach((n, i) => { if (n.c >= 0 && n.real) pegadas.push({ c: n.c, a: i, b: i, no: n.r >= 3.3 ? 12.5 : n.r * 1.45 + 2.6 }); });
   const linhasC = C.segs.map(s => ({ a: elDoNo[s.a], b: elDoNo[s.b], c: s.c, dA: C.nos[s.a].pd, dB: C.nos[s.b].pd, len: s.len }));
   const linhas27 = A.segs.filter(([i, j]) => elAlvo[i] >= 0 && elAlvo[j] >= 0).map(([i, j]) => {
     const ti = els[elAlvo[i]].arr, tj = els[elAlvo[j]].arr;
     return ti <= tj ? { a: i, b: j, ta: ti, tb: tj } : { a: j, b: i, ta: tj, tb: ti };
   });
-  const NQ = linhasC.length + linhasEco.length + linhas27.length;
+  const guias = []; els.forEach((e, i) => { if (e.letra >= 0) guias.push(i); });
+  const nFogoQ = fogos.length * NRAST;
+  const faixas = [[pegadas.length, 0, 0], [linhasC.length, 1, -1], [linhasEco.length, 0, 1], [linhas27.length, 0, 0], [guias.length, 0, 0], [nFogoQ, 0, 1]];
+  const NQ = faixas.reduce((s, f) => s + f[0], 0);
   const gL = new THREE.BufferGeometry();
   const lP0 = new Float32Array(NQ * 12), lP1 = new Float32Array(NQ * 12), lEst = new Float32Array(NQ * 16), lPD = new Float32Array(NQ * 12), lVis = new Float32Array(NQ * 16), lCol = new Float32Array(NQ * 12);
-  const idx = new Uint16Array(NQ * 6);
-  for (let q = 0; q < NQ; q++) {
-    const tipo = q < linhasC.length ? 1 : 0;
-    const ceu = q < linhasC.length ? (comps[linhasC[q].c].alim ? 0 : 1) : q < linhasC.length + linhasEco.length ? 1 : 0;
+  const idx = new Uint32Array(NQ * 6);
+  let q = 0;
+  for (const [n, tipo0, ceu0] of faixas) for (let k = 0; k < n; k++, q++) {
+    const ceu = ceu0 < 0 ? (comps[linhasC[k].c].alim ? 0 : 1) : ceu0;
+    const tipo = tipo0 === 0 && q < pegadas.length && pegadas[k].no >= 0 ? 2 : tipo0;    // pegada de nó: disco
     for (let v = 0; v < 4; v++) {
       lEst.set([v & 1 ? 1 : -1, v >> 1, tipo, ceu], (q * 4 + v) * 4);
-      if (tipo) lPD.set([linhasC[q].dA, linhasC[q].dB, linhasC[q].len], (q * 4 + v) * 3);
+      if (tipo === 1) lPD.set([linhasC[k].dA, linhasC[k].dB, linhasC[k].len], (q * 4 + v) * 3);
     }
     idx.set([0, 1, 2, 2, 1, 3].map(i => q * 4 + i), q * 6);
   }
@@ -731,14 +1208,21 @@ function montarEfeito() {
   const linhas = new THREE.Mesh(gL, new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VS_LINHAS, fragmentShader: FS_LINHAS, ...blendPM() }));
   linhas.frustumCulled = false; linhas.renderOrder = 2;
 
+  // ---- fogos (uma chamada, geometria fixa) ----
+  const gF = new THREE.BufferGeometry();
+  gF.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nFa * VF * 3), 3));
+  gF.setAttribute('aD', new THREE.BufferAttribute(fD, 4)); gF.setAttribute('aS', new THREE.BufferAttribute(fS, 4)); gF.setIndex(new THREE.BufferAttribute(fI, 1));
+  const uniF = Object.assign({}, uni, { uB: { value: fogos.map(f => f.B) }, uT: { value: 0 } });
+  const chuva = new THREE.Mesh(gF, new THREE.ShaderMaterial({ uniforms: uniF, vertexShader: VS_FOGOS, fragmentShader: FS_FOGOS, ...blendPM() }));
+  chuva.frustumCulled = false; chuva.renderOrder = 2.5;
+
   // ---- grupo da formação (matriz = enquadramento do quadro): painel + textos ----
   const forma = new THREE.Group(); forma.matrixAutoUpdate = false;
-  const pv = { c: [0, (zTopo + zBase) / 2], h: [meiaBloco + mx + u(10), (zTopo - zBase) / 2 + u(10)] };
-  const veu = new THREE.Mesh(new THREE.PlaneGeometry(2 * pv.h[0] + .3, 2 * pv.h[1] + .3), new THREE.ShaderMaterial({
-    uniforms: { uA: { value: 0 }, uC: { value: new THREE.Vector2(0, 0) }, uH: { value: new THREE.Vector2(pv.h[0], pv.h[1]) }, uR: { value: .09 }, uF: { value: .075 }, uK: { value: 0 } },
+  const pTopo = zTopo + HB + FOLGA_CEU + .05, pBase = yBaixo - padU - 1.1, pMeia = .5 + padU + .05;
+  const veu = new THREE.Mesh(new THREE.PlaneGeometry(2 * pMeia, pTopo - pBase), new THREE.ShaderMaterial({
+    uniforms: { uA: { value: 0 }, uC: { value: new THREE.Vector2(0, 0) }, uH: { value: new THREE.Vector2(.5, .2) }, uR: { value: .03 }, uF: { value: .006 } },
     vertexShader: VS_PLANO, fragmentShader: FS_VEU, ...blendPM() }));
-  veu.position.set(pv.c[0], pv.c[1], -.002); veu.renderOrder = 1; veu.frustumCulled = false; forma.add(veu);
-  // textos: um quad por linha, uma única chamada
+  veu.position.set(0, (pTopo + pBase) / 2, -.002); veu.renderOrder = 1; veu.frustumCulled = false; forma.add(veu);
   const tex = new THREE.CanvasTexture(atlas); tex.premultiplyAlpha = true; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
   const NT = itens.length, tPos = new Float32Array(NT * 12), tUv = new Float32Array(NT * 8), tG = new Float32Array(NT * 16), tR = new Float32Array(NT * 16), tIdx = new Uint16Array(NT * 6);
   itens.forEach((it, k) => {
@@ -747,7 +1231,7 @@ function montarEfeito() {
     const xs = [x0, x1, x0, x1], ys = [yB, yB, yT, yT], us = [u0, u1, u0, u1], vs = [v0, v0, v1, v1];
     for (let v = 0; v < 4; v++) {
       tPos.set([xs[v], ys[v], 0], (k * 4 + v) * 3); tUv.set([us[v], vs[v]], (k * 4 + v) * 2);
-      tG.set([it.grupo, it.rev ? it.rev[0] : 0, it.rev ? it.rev[1] : 0, 0], (k * 4 + v) * 4);
+      tG.set([it.grupo, it.rev ? it.rev[0] : 0, it.rev ? it.rev[1] : 0, .3 * u(it.cap)], (k * 4 + v) * 4);
       tR.set(it.rev ? [it.rev[4], it.base, it.rev[2], it.rev[3]] : [0, 0, 0, 0], (k * 4 + v) * 4);
     }
     tIdx.set([0, 1, 2, 2, 1, 3].map(i => k * 4 + i), k * 6);
@@ -755,18 +1239,28 @@ function montarEfeito() {
   const gT = new THREE.BufferGeometry();
   gT.setAttribute('position', new THREE.BufferAttribute(tPos, 3)); gT.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));
   gT.setAttribute('aG', new THREE.BufferAttribute(tG, 4)); gT.setAttribute('aR', new THREE.BufferAttribute(tR, 4)); gT.setIndex(new THREE.BufferAttribute(tIdx, 1));
-  const uniT = { uMap: { value: tex }, uT: { value: 0 }, uAV: { value: 0 }, uAH: { value: 0 }, uQueda: { value: QUEDA } };
+  const uniT = Object.assign({}, uni, { uMap: { value: tex }, uT: { value: 0 }, uAV: { value: 0 }, uAH: { value: 0 }, uVx: { value: -9 } });
   const textos = new THREE.Mesh(gT, new THREE.ShaderMaterial({ uniforms: uniT, vertexShader: VS_TEXTO, fragmentShader: FS_TEXTO, ...blendPM() }));
   textos.renderOrder = 4; textos.frustumCulled = false; forma.add(textos);
 
-  const raiz = new THREE.Group(); raiz.add(linhas); raiz.add(pontos); raiz.add(forma);
+  // base do painel acompanha cada linha revelada (com folga) e, por fim, a assinatura
+  const basesPainel = [];
+  itens.filter(i => i.grupo === 1).forEach(it => basesPainel.push([it.rev[2] - .5, it.base - .25 * u(it.cap)]));
+  basesPainel.push([tAssin - .2, yBaixo]);
+
+  const raiz = new THREE.Group(); raiz.add(linhas); raiz.add(pontos); raiz.add(chuva); raiz.add(forma);
   scene.add(raiz);
+  const hh = C.meiaAlt;
   return {
-    raiz, forma, pontos, linhas, textos, veu, uni, uniT, tex, els, comps, vis, linhasC, linhasEco, linhas27, elAlvo, letras, A,
+    raiz, forma, pontos, linhas, chuva, textos, veu, uni, uniT, uniF, tex, els, comps, vis, linhasC, linhasEco, linhas27, pegadas, guias, fogos, elAlvo, letras, A, C,
     pPos, pSize, pA, pClaro, pHalo, gP, lP0, lP1, lVis, lCol, gL, NQ,
-    zonas, zTopo, zBase, yTopo, yBase: yBaseH, meiaBloco, baixo0, H27, dmax: C.dmax, tLuzFim: Math.max(1.15, T_LUZ0 + (T_LUZ1 - T_LUZ0) * C.dTot / C.dmax + .2), pv,
-    PE: new Float32Array(els.length * 3), F: null, zk: [uni.uZ0.value, uni.uZ1.value, uni.uZ2.value], luz: null, tLuz: -9, veuA: 0,
-    contagem: { particulas: NP, quads: NQ, alvo: A.pts.length, letras: letras.length, nome: plano ? plano.linhas : null, capNomeVideo: Math.round(capN * kVid), cap2027Video: Math.round(H27px * kVid) }
+    zonas, zTopo, zBase, yTopo, yBase: yBaixo, yBaixo, H27, meiaBloco, padU, basesPainel, tAbre, tVarre, tAssin, tHeroi: tVarre + 1.2, HB, veuY: (pTopo + pBase) / 2,
+    dmax: C.dmax, tLuzFim: Math.max(1.15, T_LUZ0 + (T_LUZ1 - T_LUZ0) * C.dTot / C.dmax + .2),
+    cantos: [-.5, hh, .5, hh, -.5, -hh, .5, -hh],
+    PE: new Float32Array(els.length * 3), LAG: new Float32Array(els.length * 3), F: null, alvoF: [0, 0, 0, 0], zk: [uni.uZ0.value, uni.uZ1.value, uni.uZ2.value],
+    visPeg: 0, cartaoK: 0, papelOk: true, tConf: -9, vezConf: 0, tPapel: -9, corPapel: C_PRETO.slice(), luz: null, nLuz: 0, tLuz: -9, modo: 0, modoFixo: CONF, escCard: 300, extK: 0, extA: 0, extU: 0, semC: 0,
+    contagem: { particulas: NP, quads: NQ, alvo: A.pts.length, principais: A.princ.size, letras: letras.length, nome: plano ? plano.linhas : null,
+      capNomeVideo: plano ? Math.round(capN * kN * kVid) : 0, cap2027Video: Math.round(H27 * kN * kVid), larguraNome: plano ? +(wN * K_ESCURO).toFixed(3) : 0, figurasCeu: iCeu, eco: nEco }
   };
 }
 
@@ -797,40 +1291,65 @@ function atualizarPose(dt) {
   Mpap.compose(pose.pos, pose.q, pose.s);
   Mlento.compose(_pl, _ql, _sl);
 }
-const CANTOS = [-.5, 300 / 1050, .5, 300 / 1050, -.5, -300 / 1050, .5, -300 / 1050];
-// Formação de frente para a câmera: 2027 com 0,86 da largura, bloco entre 11% e 84% da altura, logo acima do
-// cartão quando couber (senão abaixo, senão por cima). Recalculado a cada quadro e suavizado.
-function enquadrar(e, dt) {
-  const W = e.W, H = e.H;
-  let topo = Infinity, base = -Infinity;
-  for (let i = 0; i < 8; i += 2) {
-    _V.set(CANTOS[i], CANTOS[i + 1], 0).applyMatrix4(Mlento).project(camera);
-    const py = (1 - _V.y) / 2 * H; if (py < topo) topo = py; if (py > base) base = py;
+// Formação de frente para a câmera: 2027 com 0,86 da largura do quadro 9:16 (0,76 no claro, por causa do painel),
+// bloco dentro das zonas seguras do Stories (14% a 80% da altura), logo acima do cartão quando couber (senão
+// abaixo, senão por cima). Recalculado e suavizado a cada quadro até o fim do papel; depois fica e só balança
+// de leve (paralaxe ligada ao movimento da mão).
+const PAR = { x: 0, y: 0, tx: 0, ty: 0, refC: false, cx0: 0, cy0: 0, refG: false, g0: 0, b0: 0 };
+function enquadrar(e, dt, t) {
+  const W = e.W, H = e.H, FR = e.FR, claro = e.modo === 1;
+  if (!(t >= T_FIXO && e.F)) {
+    let topo = Infinity, base = -Infinity;
+    for (let i = 0; i < 8; i += 2) {
+      _V.set(e.cantos[i], e.cantos[i + 1], 0).applyMatrix4(Mlento).project(camera);
+      const py = (1 - _V.y) / 2 * H; if (py < topo) topo = py; if (py > base) base = py;
+    }
+    _V.set(0, 0, 0).applyMatrix4(Mlento);
+    const dC = Math.max(.02, -_V.z);
+    const pad = claro ? e.padU : 0, gap = .015 * FR.h;                 // o bloco encosta no cartão (como na referência aprovada)
+    // claro: o painel leva o céu dentro (faixa de .17 a .3 da largura do 2027, conforme o espaço acima do cartão)
+    const lo = FR.y + (claro ? .07 : .14) * FR.h, hi = FR.y + (claro ? .83 : .8) * FR.h;
+    const hSem = claro ? e.zTopo + FOLGA_CEU - (e.yBaixo - pad) : e.yTopo - e.yBaixo;
+    const kpx = Math.min((claro ? K_CLARO : K_ESCURO) * FR.w, (hi - lo) / (hSem + (claro ? .17 : 0)));
+    const hc = claro ? Math.max(.17, Math.min(e.HB, (topo - gap - lo) / kpx - hSem)) : 0;
+    const uT = claro ? e.zTopo + hc + FOLGA_CEU : e.yTopo, hB = (hSem + hc) * kpx;
+    let topoB;
+    if (topo - gap - hB >= lo) topoB = Math.min(topo - gap - hB, hi - hB);
+    else if (base + gap + hB <= hi) topoB = base + gap;
+    else topoB = Math.max(lo, Math.min(hi - hB, topo - gap - hB));
+    e.alvoF[0] = kpx; e.alvoF[1] = topoB + uT * kpx; e.alvoF[2] = dC * .95; e.alvoF[3] = hc;
   }
-  _V.set(0, 0, 0).applyMatrix4(Mlento);
-  const dC = Math.max(.02, -_V.z);
-  const hU = e.yTopo - e.yBase;
-  let kpx = Math.min(.86 * W, .73 * H / hU, .47 * W / e.meiaBloco);
-  const hB = hU * kpx, gap = .035 * H, lo = .11 * H, hi = .84 * H;
-  let topoB;
-  if (topo - gap - hB >= lo) topoB = Math.min(topo - gap - hB, hi - hB);
-  else if (base + gap + hB <= hi) topoB = base + gap;
-  else topoB = Math.max(lo, Math.min(hi - hB, topo - gap - hB));
-  const cy = topoB + e.yTopo * kpx, d = dC * .95;
-  if (!e.F) e.F = { kpx, cy, d, cx: W / 2, x: 0, y: 0, z: 0, k: 1 };
-  else { const a = 1 - Math.exp(-dt * 2.5); e.F.kpx += (kpx - e.F.kpx) * a; e.F.cy += (cy - e.F.cy) * a; e.F.d += (d - e.F.d) * a; }
+  if (!e.F) e.F = { kpx: e.alvoF[0], cy0: e.alvoF[1], d: e.alvoF[2], hc: e.alvoF[3], cy: 0, cx: W / 2, x: 0, y: 0, z: 0, k: 1 };
+  else { const a = 1 - Math.exp(-dt * 2.5); e.F.kpx += (e.alvoF[0] - e.F.kpx) * a; e.F.cy0 += (e.alvoF[1] - e.F.cy0) * a; e.F.d += (e.alvoF[2] - e.F.d) * a; e.F.hc += (e.alvoF[3] - e.F.hc) * a; }
   const F = e.F, wpp = 2 * F.d * Math.tan(camera.fov * Math.PI / 360) / H;
-  F.cx = W / 2; F.x = 0; F.y = (H / 2 - F.cy) * wpp; F.z = -F.d; F.k = F.kpx * wpp;
+  F.cx = W / 2 + PAR.x * .8; F.cy = F.cy0 + PAR.y * .8;
+  F.x = PAR.x * .8 * wpp; F.y = (H / 2 - F.cy) * wpp; F.z = -F.d; F.k = F.kpx * wpp;
   e.forma.matrix.set(F.k, 0, 0, F.x, 0, F.k, 0, F.y, 0, 0, F.k, F.z, 0, 0, 0, 1);
   e.forma.matrixWorldNeedsUpdate = true;
 }
+// paralaxe sutil (±1,5% do quadro) depois que o bloco fica: pelo rastreio do cartão; sem ele, pelo giroscópio
+function atualizarParalaxe(e, dt, t) {
+  if (t < T_FIXO || CONF) { PAR.x = PAR.y = PAR.tx = PAR.ty = 0; return; }
+  const W = e.FR.w, lim = .015 * W;
+  if (cartaoNaImagem()) {
+    _V.set(0, 0, 0).applyMatrix4(Mpap).project(camera);
+    const px = (_V.x + 1) / 2 * e.W, py = (1 - _V.y) / 2 * e.H;
+    if (!PAR.refC) { PAR.refC = true; PAR.cx0 = px - PAR.tx / .07; PAR.cy0 = py - PAR.ty / .07; }
+    PAR.tx = clampA((px - PAR.cx0) * .07, lim); PAR.ty = clampA((py - PAR.cy0) * .07, lim);
+  } else if (gyro.ok) {
+    if (!PAR.refG) { PAR.refG = true; PAR.g0 = gyro.g; PAR.b0 = gyro.b; }
+    PAR.tx = clampA(-(gyro.g - PAR.g0) * .0011 * W, lim); PAR.ty = clampA((gyro.b - PAR.b0) * .0011 * W, lim);
+  }
+  const a = 1 - Math.exp(-dt / .35);
+  PAR.x += (PAR.tx - PAR.x) * a; PAR.y += (PAR.ty - PAR.y) * a;
+}
 
-// brilho médio do vídeo atrás do bloco (0..1): decide véu e sombras
+// brilho médio do vídeo atrás do bloco (0..1): decide o modo (escuro / claro) com histerese, uma vez só
 let amostra = null;
 function luzDoFundo(x, y, w, h) {
   try {
     if (!amostra) { amostra = document.createElement('canvas'); amostra.width = amostra.height = 16; amostra.g = amostra.getContext('2d', { willReadFrequently: true }); }
-    const v = mindar.video; if (!v.videoWidth) return null;
+    const v = mindar.video; if (!v || !v.videoWidth) return null;
     const vr = v.getBoundingClientRect(), box = $('ar').getBoundingClientRect();
     const sx = v.videoWidth / vr.width, sy = v.videoHeight / vr.height;
     const x0 = Math.max(0, (x + box.left - vr.left) * sx), y0 = Math.max(0, (y + box.top - vr.top) * sy);
@@ -842,9 +1361,81 @@ function luzDoFundo(x, y, w, h) {
     return s / 256 / 255;
   } catch (err) { return null; }
 }
+// cor média do vídeo num retângulo (px css): o preto do cartão como a câmera o vê (para as pegadas)
+function corDoVideo(x, y, w, h, out) {
+  try {
+    if (!amostra) { amostra = document.createElement('canvas'); amostra.width = amostra.height = 16; amostra.g = amostra.getContext('2d', { willReadFrequently: true }); }
+    const v = mindar.video; if (!v || !v.videoWidth) return false;
+    const vr = v.getBoundingClientRect(), box = $('ar').getBoundingClientRect();
+    const sx = v.videoWidth / vr.width, sy = v.videoHeight / vr.height;
+    const x0 = (x + box.left - vr.left) * sx, y0 = (y + box.top - vr.top) * sy;
+    if (x0 < 0 || y0 < 0 || x0 + w * sx > v.videoWidth || y0 + h * sy > v.videoHeight) return false;
+    amostra.g.drawImage(v, x0, y0, w * sx, h * sy, 0, 0, 4, 4);
+    const d = amostra.g.getImageData(0, 0, 4, 4).data; let r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    out[0] = r / 16 / 255; out[1] = g / 16 / 255; out[2] = b / 16 / 255; return true;
+  } catch (err) { return false; }
+}
+const _cor = [0, 0, 0];
+function medirPapel(e, t) {
+  if (CONF || t < .05 || t > 1.6 || t - e.tPapel < .25 || !cartaoNaImagem()) return;
+  e.tPapel = t;
+  let melhor = 9;
+  for (let i = 0; i < e.C.vazios.length; i++) {
+    const p = e.C.vazios[i];
+    _V.set(p[0], p[1], 0).applyMatrix4(Mpap).project(camera);
+    const px = (_V.x + 1) / 2 * e.W, py = (1 - _V.y) / 2 * e.H;
+    if (!corDoVideo(px - 3, py - 3, 6, 6, _cor)) continue;
+    const l = .2126 * _cor[0] + .7152 * _cor[1] + .0722 * _cor[2];
+    if (l < melhor && l < .3) { melhor = l; e.corPapel[0] = _cor[0]; e.corPapel[1] = _cor[1]; e.corPapel[2] = _cor[2]; }
+  }
+}
+// o preto do papel continua sob a pose? (a cada 0,08 s, 2 dos 4 pontos vazios do cartão, 6x6 px): se a câmera
+// mostra ali algo bem mais claro que o preto medido, o cartão saiu (ou a pose ficou velha) e as pegadas somem
+function conferirPapel(e, t) {
+  if (CONF || t - e.tConf < .08) return;
+  e.tConf = t; e.vezConf ^= 1;
+  if (!cartaoNaImagem()) { e.papelOk = false; return; }
+  const lp = .2126 * e.corPapel[0] + .7152 * e.corPapel[1] + .0722 * e.corPapel[2], lim = Math.max(.2, lp + .14);
+  let n = 0, claros = 0;
+  for (let i = e.vezConf; i < e.C.vazios.length && i < 4; i += 2) {
+    const p = e.C.vazios[i];
+    _V.set(p[0], p[1], 0).applyMatrix4(Mpap).project(camera);
+    const px = (_V.x + 1) / 2 * e.W, py = (1 - _V.y) / 2 * e.H;
+    if (!corDoVideo(px - 3, py - 3, 6, 6, _cor)) continue;
+    n++; if (.2126 * _cor[0] + .7152 * _cor[1] + .0722 * _cor[2] > lim) claros++;
+  }
+  e.papelOk = n === 0 || claros * 2 < n;
+}
+function decidirModo(e, t) {
+  if (e.modoFixo) return;
+  if (e.F && t - e.tLuz > .33) {
+    e.tLuz = t;
+    const F = e.F, hw = .55 * F.kpx;
+    const l = luzDoFundo(F.cx - hw, F.cy - e.zTopo * F.kpx, 2 * hw, (e.zTopo - e.zBase) * F.kpx);
+    if (l != null) {
+      e.luz = e.luz == null ? l : e.luz + (l - e.luz) * .5; e.nLuz++;
+      if (e.modo === 0 && e.luz > LUZ_LIGA) e.modo = 1; else if (e.modo === 1 && e.luz < LUZ_DESLIGA) e.modo = 0;
+    }
+  }
+  if ((t >= T_DEC && e.nLuz >= 2) || t >= 2) {
+    e.modoFixo = true;
+    if (e.modo) e.F = null;                 // claro: outro enquadramento (nada da formação está à vista ainda)
+    e.uni.uClaro.value = e.modo;            // claro: só se desenha sobre o preto (cartão ou painel)
+    tempos.modo = e.modo ? `claro (${(e.luz ?? 0).toFixed(2)})` : `escuro (${(e.luz ?? 0).toFixed(2)})`;
+  }
+}
 
+// o cartão está mesmo na imagem agora? (âncora visível e o rastreador acompanhando: a primeira falha já desliga as
+// pegadas, sem esperar a tolerância do MindAR)
+function cartaoNaImagem() {
+  if (!anchor || !anchor.visible) return false;
+  const c = mindar.controller, st = c && c.trackingStates && c.trackingStates[0];
+  return !st || st.isTracking;
+}
 // ---------------------------------------------------------------- atualização por quadro (sem alocação)
 const R = new Float64Array(9), TMP = new Float64Array(3), COR = [0, 0, 0];
+let CEU_S = 1, CEU_Z0 = 0, PAR_U = 0, PAR_V = 0;
 function xfM(m, x, y, z, out, o) {
   const e = m.elements;
   out[o] = e[0] * x + e[4] * y + e[8] * z + e[12];
@@ -852,7 +1443,12 @@ function xfM(m, x, y, z, out, o) {
   out[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
 }
 function formMundo(F, u, v, out, o) { out[o] = F.x + u * F.k; out[o + 1] = F.y + v * F.k; out[o + 2] = F.z; }
-function ceuMundo(F, u, v, zf, out, o) {
+// céu: as figuras encolhem no lugar (em volta do próprio centro) para caber na faixa livre acima do bloco; paralaxe
+// por camada e giro lento em volta do 2027
+function ceuMundo(F, u, v, cu, zf, out, o) {
+  const fp = .5 + 1.3 * zf;
+  if (v > CEU_Z0) { v = CEU_Z0 + (v - CEU_Z0) * CEU_S; if (cu != null) u = cu + (u - cu) * CEU_S; }
+  u += PAR_U * fp; v += PAR_V * fp;
   const s = 1 - zf;
   const X = (F.x + u * F.k) * s, Y = (F.y + v * F.k) * s, Z = F.z * s;
   const dx = X - F.x, dy = Y - F.y, dz = Z - F.z;
@@ -860,10 +1456,11 @@ function ceuMundo(F, u, v, zf, out, o) {
   out[o + 1] = F.y + R[3] * dx + R[4] * dy + R[5] * dz;
   out[o + 2] = F.z + R[6] * dx + R[7] * dy + R[8] * dz;
 }
+function pxMundo(F, px, py, out, o) { formMundo(F, (px - F.cx) / F.kpx, (F.cy - py) / F.kpx, out, o); }
 function mixCor(c1, c2, k) { COR[0] = mix(c1[0], c2[0], k); COR[1] = mix(c1[1], c2[1], k); COR[2] = mix(c1[2], c2[2], k); return COR; }
-function alvoLetra(e, F, l, t, out, o) {
+function alvoLetra(F, l, t, out, o) {
   const p = easeIO(clamp01((t - l.tf) / QUEDA));
-  formMundo(F, l.x, mix(l.row, l.base - .006, p), out, o);
+  formMundo(F, l.x, mix(l.row + .2 * l.fe, l.base - l.fe - .002, p) - .4 * l.fe * p, out, o);
 }
 let qd = 0;
 function quad(e, x0, y0, z0, x1, y1, z1, w, c, a, glow) {
@@ -872,33 +1469,53 @@ function quad(e, x0, y0, z0, x1, y1, z1, w, c, a, glow) {
     const o3 = (qd * 4 + v) * 3, o4 = (qd * 4 + v) * 4;
     P0[o3] = x0; P0[o3 + 1] = y0; P0[o3 + 2] = z0; P1[o3] = x1; P1[o3 + 1] = y1; P1[o3 + 2] = z1;
     Cc[o3] = c[0]; Cc[o3 + 1] = c[1]; Cc[o3 + 2] = c[2];
-    V[o4] = w; V[o4 + 1] = a; V[o4 + 2] = glow;
+    V[o4] = w; V[o4 + 1] = a; V[o4 + 2] = glow; V[o4 + 3] = 0;
   }
   qd++;
 }
-
+function ponto(e, k, x, y, z, tam, a, claro, halo) {
+  e.pPos[k * 3] = x; e.pPos[k * 3 + 1] = y; e.pPos[k * 3 + 2] = z;
+  e.pSize[k] = tam; e.pA[k] = a; e.pClaro[k] = claro; e.pHalo[k] = halo;
+}
 function atualizarEfeito(t, dt) {
   const e = efeito;
   atualizarPose(dt);
-  enquadrar(e, dt);
-  const F = e.F, els = e.els, PE = e.PE, comps = e.comps;
+  decidirModo(e, t);
+  medirPapel(e, t);
+  atualizarParalaxe(e, dt, t);
+  enquadrar(e, dt, t);
+  const F = e.F, els = e.els, PE = e.PE, comps = e.comps, FR = e.FR, claro = e.modo === 1;
   const tc = CONF ? 0 : t;
   // céu gira devagar em torno do 2027 (as camadas a profundidades diferentes dão a paralaxe)
-  const gg = sstep(2.2, 8.6, t), yaw = .13 * gg, roll = .03 * gg;
+  const gg = sstep(2.2, 8.6, t), yaw = mix(-.03, .04, gg), roll = mix(-.006, .012, gg);
   const cy = Math.cos(yaw), sy = Math.sin(yaw), cr = Math.cos(roll), sr = Math.sin(roll);
   R[0] = cy * cr; R[1] = -cy * sr; R[2] = sy; R[3] = sr; R[4] = cr; R[5] = 0; R[6] = -sy * cr; R[7] = sy * sr; R[8] = cy;
-  // varredura única de brilho no 2027 (unidades da formação)
-  const varre = t > 3.62 && t < 4.4 ? mix(-.62, .62, easeIO(clamp01((t - 3.66) / .6))) : -9;
+  // faixa do céu: no escuro, do topo do bloco até 7,5% da altura do quadro (abaixo da barra do Stories); no claro, a
+  // parte de cima do painel
+  { const livre = claro ? F.hc : (F.cy - e.zTopo * F.kpx - (FR.y + .075 * FR.h)) / F.kpx;
+    CEU_S = Math.max(.5, Math.min(1.08, livre / e.HB)); CEU_Z0 = e.zTopo;
+    PAR_U = PAR.x * .4 / F.kpx; PAR_V = -PAR.y * .4 / F.kpx; }
+  // varredura única de brilho, o ponto final: 2027, e de leve o nome e a assinatura
+  const varre = t > e.tVarre - .05 && t < e.tVarre + .75 ? mix(-.64, .64, easeIO(clamp01((t - e.tVarre) / .65))) : -9;
+  // escala do cartão na tela (px css por largura do cartão) para as pegadas e os fogos
+  { _V.set(-.5, 0, 0).applyMatrix4(Mpap).project(camera); const ax = _V.x * e.W / 2, ay = _V.y * e.H / 2;
+    _V.set(.5, 0, 0).applyMatrix4(Mpap).project(camera); e.escCard = Math.hypot(_V.x * e.W / 2 - ax, _V.y * e.H / 2 - ay); }
+  // o cartão está na imagem? pegadas: some em ~0,04 s quando ele sai (nada de pegada sobre a mesa); máscara do claro: 0,25 s
+  conferirPapel(e, t);
+  const naImg = cartaoNaImagem() && e.papelOk ? 1 : 0;
+  e.visPeg += (naImg - e.visPeg) * (1 - Math.exp(-dt / (naImg ? .1 : .04)));
+  e.cartaoK += (naImg - e.cartaoK) * (1 - Math.exp(-dt / (naImg ? .1 : .25)));
 
   // ---- posições ----
   for (let i = 0; i < els.length; i++) {
     const el = els[i], o = i * 3, tp = el.tipo;
+    if (tp >= 8) continue;
     if (tp === 3) { xfM(Mpap, el.cx, el.cy, .0008, PE, o); continue; }
     if (tp === 2) {
       const k = easeIO(clamp01((tc - el.t0) / el.dur));
       xfM(Mpap, el.cx, el.cy, 0, PE, o);
       if (k > 0) {
-        ceuMundo(F, el.su, el.sv + el.der * Math.max(0, t - 2), el.zf, TMP, 0);
+        ceuMundo(F, el.su, el.sv + el.der * Math.max(0, t - 2), null, el.zf, TMP, 0);
         const ar = 4 * k * (1 - k) * .05 * F.k;
         PE[o] = mix(PE[o], TMP[0], k); PE[o + 1] = mix(PE[o + 1], TMP[1], k) + ar; PE[o + 2] = mix(PE[o + 2], TMP[2], k);
       }
@@ -906,22 +1523,23 @@ function atualizarEfeito(t, dt) {
     }
     if (tp === 4 || tp === 7) {
       const k = sstep(el.t0, el.t0 + 1.3, t);
-      ceuMundo(F, el.su, el.sv + .005 * Math.max(0, t - 2), mix(-1.3, -.6, k), PE, o);
+      ceuMundo(F, el.su, el.sv + .002 * Math.max(0, t - 2), el.cu, mix(-1.3, -.6, k), PE, o);
       continue;
     }
-    // constelação (nó, amostra): papel -> descola -> céu; se alimenta: voa até o alvo
-    const c = comps[el.c];
-    const kl = easeIO(clamp01((tc - c.tL) / DL)), ks = easeIO(clamp01((tc - c.tS) / DS));
+    // constelação (nó, amostra): papel -> descola (sem deslocamento no começo) -> céu; se alimenta: nuvem -> alvo
+    const c = comps[el.c], suX = claro && c.alim ? el.suC : el.su, svX = claro && c.alim ? el.svC : el.sv, kJ = claro ? .45 : 1;
+    const kl = easeIO(clamp01((tc - c.tL - .1) / DL)), ks = easeIO(clamp01((tc - c.tS) / DS));
     const lx = c.gx + (el.cx - c.gx) * (1 + .05 * kl), ly = c.gy + (el.cy - c.gy) * (1 + .05 * kl);
     xfM(Mpap, lx, ly, ALT * kl, PE, o);
     if (ks > 0) {
-      ceuMundo(F, el.su, el.sv + (c.alim ? 0 : c.der * Math.max(0, t - c.tS - DS)), c.zf, TMP, 0);
+      ceuMundo(F, suX, svX + (c.alim ? 0 : c.der * Math.max(0, t - c.tS - DS)), el.cu, c.zf, TMP, 0);
       const ar = 4 * ks * (1 - ks) * c.arco * F.k;
       PE[o] = mix(PE[o], TMP[0], ks) + ar; PE[o + 1] = mix(PE[o + 1], TMP[1], ks); PE[o + 2] = mix(PE[o + 2], TMP[2], ks);
     }
+    if (c.alim && tc > c.tU) { const kj = easeOut(clamp01((tc - c.tU) / .5)) * kJ; PE[o] += el.jx * kj * F.k; PE[o + 1] += el.jy * kj * F.k; }
     if ((el.alvo >= 0 || el.letra >= 0) && tc > el.dep) {
       const kf = easeIO(clamp01((t - el.dep) / (el.arr - el.dep)));
-      if (el.letra >= 0) alvoLetra(el, F, e.letras[el.letra], t, TMP, 0);
+      if (el.letra >= 0) alvoLetra(F, e.letras[el.letra], t, TMP, 0);
       else formMundo(F, el.ax, el.ay, TMP, 0);
       const ar = 4 * kf * (1 - kf) * .05 * F.k;
       PE[o] = mix(PE[o], TMP[0], kf); PE[o + 1] = mix(PE[o + 1], TMP[1], kf) + ar; PE[o + 2] = mix(PE[o + 2], TMP[2], kf) + ar * .6;
@@ -932,61 +1550,71 @@ function atualizarEfeito(t, dt) {
   const vis = e.vis;
   for (let k = 0; k < vis.length; k++) {
     const i = vis[k], el = els[i], o = i * 3, tp = el.tipo;
-    let a = 0, tam = 1, claro = 0, halo = .4;
+    if (tp >= 8) continue;
+    let a = 0, tam = 1, claroC = 0, halo = .4;
     if (tp === 3) {           // logo: um pulso que sai do centro e chega às pontas
       const ph = tc - (.03 + .17 * el.rho);
       a = CONF ? .9 : .85 * Math.exp(-(ph / .08) * (ph / .08)) + .22 * sstep(.02, .1, t) * (1 - sstep(.28, .6, t));
-      tam = 1; claro = clamp01(.4 + a); halo = .25;
+      tam = 1; claroC = clamp01(.4 + a); halo = .25;
     } else if (tp === 2) {    // poeira
       a = el.a * sstep(el.t0, el.t0 + .35, tc) * (.65 + .35 * Math.sin(t * el.freq + el.fase));
-      tam = el.tam; claro = .2; halo = .3;
+      tam = el.tam; claroC = .2; halo = .3;
     } else if (tp === 4) {    // eco (céu profundo)
       a = el.a * sstep(el.t0, el.t0 + .8, t) * (.75 + .25 * Math.sin(t * el.freq + el.fase));
-      tam = el.tam; claro = .05; halo = .2;
+      tam = el.tam; claroC = .05; halo = .2;
     } else {
-      const c = comps[el.c], L = CAM[c.L];
+      const c = comps[el.c];
       const ks = easeIO(clamp01((tc - c.tS) / DS));
       if (tp === 0) {
         const lit = CONF ? 1 : sstep(el.tLuz - .02, el.tLuz + .06, t), fl = CONF ? 0 : gauss((t - el.tLuz - .05) / .1);
-        a = .92 * lit; tam = el.tamCard * (1 + .8 * fl); claro = .25 + .45 * fl; halo = .4;
+        a = .92 * lit; tam = el.tamCard * (1 + .6 * fl); claroC = .25 + .35 * fl; halo = .4;
       } else {                // amostra: aparece quando a linha se desfaz
-        a = .9 * sstep(c.tU, c.tU + .25, tc); tam = 1.5; claro = .3; halo = .4;
+        a = .9 * sstep(c.tU, c.tU + .25, tc); tam = 1.5; claroC = .3; halo = .4;
       }
-      if (ks > 0) { a = mix(a, el.aCeu, ks); tam = mix(tam, el.tamCeu, ks); claro = mix(claro, .1, ks); a *= 1 - .22 * ks * (.5 + .5 * Math.sin(t * el.freq + el.fase)); }
+      if (ks > 0) { a = mix(a, el.aCeu, ks); tam = mix(tam, el.tamCeu, ks); claroC = mix(claroC, .1, ks); a *= 1 - .22 * ks * (.5 + .5 * Math.sin(t * el.freq + el.fase)); }
       if (el.alvo >= 0 && tc > el.dep) {
         const kf = easeIO(clamp01((t - el.dep) / (el.arr - el.dep))), pr = el.pr;
-        a = mix(Math.max(a, .75), pr ? 1 : .88, kf); tam = mix(Math.max(tam, 1.6), pr ? 3.8 : 1.75, kf); halo = mix(halo, pr ? .75 : .38, kf); claro = mix(Math.max(claro, .3), pr ? .3 : .1, kf);
+        a = mix(Math.max(a, .75), pr ? 1 : .88, kf); tam = mix(Math.max(tam, 1.6), pr ? 3.8 : 1.75, kf); halo = mix(halo, pr ? .75 : .38, kf); claroC = mix(Math.max(claroC, .3), pr ? .3 : .1, kf);
         const fl = gauss((t - el.arr) / .09);
-        tam *= 1 + (pr ? .6 : .45) * fl; claro += .45 * fl;
+        tam *= 1 + (pr ? .6 : .45) * fl; claroC += .45 * fl;
         const fx = varre > -5 ? gauss((el.ax - varre) / .065) : 0;
-        a += .25 * fx; tam *= 1 + .45 * fx; halo += .35 * fx; claro = Math.max(claro, fx);
-        if (t > 4.4) { const tw = .5 + .5 * Math.sin(t * el.freq + el.fase); a *= pr ? 1 - .1 * tw : 1 - .22 * tw; }
+        a += .25 * fx; tam *= 1 + .45 * fx; halo += .35 * fx; claroC = Math.max(claroC, fx);
+        if (t > e.tVarre + .7) { const tw = .5 + .5 * Math.sin(t * el.freq + el.fase); a *= pr ? 1 - .1 * tw : 1 - .22 * tw; }
       } else if (el.letra >= 0 && tc > el.dep) {
         const l = e.letras[el.letra], kf = easeIO(clamp01((t - el.dep) / (el.arr - el.dep)));
-        a = mix(Math.max(a, .6), 1, kf); tam = mix(tam, 3.3, kf); halo = mix(halo, .85, kf); claro = mix(claro, .4, kf);
-        if (t > el.arr && t < l.tf) { const tw = .5 + .5 * Math.sin(t * 4.2 + el.fase); a *= 1 - .15 * tw; tam *= 1 - .12 * tw; }
+        a = mix(Math.max(a, .6), 1, kf); tam = mix(tam, 3.2, kf); halo = mix(halo, .85, kf); claroC = mix(claroC, .4, kf);
+        if (t > el.arr && t < l.tf) { const tw = .5 + .5 * Math.sin(t * 5.2 + el.fase); a *= 1 - .15 * tw; tam *= 1 - .1 * tw; }
         const tPouso = l.tf + QUEDA, fl = gauss((t - tPouso) / .11);
-        if (t > l.tf) { const q = clamp01((t - l.tf) / QUEDA); claro = Math.max(claro, .35 + .4 * q); tam *= 1 + .15 * q + .6 * fl; halo += .25 * fl; }
+        if (t > l.tf) { const q = clamp01((t - l.tf) / QUEDA); claroC = Math.max(claroC, .35 + .35 * q); tam *= 1 + .15 * q + .5 * fl; halo += .25 * fl; }
         a *= 1 - sstep(tPouso + .05, tPouso + .55, t); tam *= 1 - .45 * sstep(tPouso + .05, tPouso + .55, t);
       } else if (c.alim) {
-        a *= 1 - sstep(c.tU + .25, c.tU + .85, tc);   // sobrou: apaga devagar
+        a *= 1 - sstep(c.tU + .35, c.tU + .95, tc);   // sobrou: apaga devagar
       }
     }
-    e.pPos[k * 3] = PE[o]; e.pPos[k * 3 + 1] = PE[o + 1]; e.pPos[k * 3 + 2] = PE[o + 2];
-    e.pSize[k] = tam; e.pA[k] = a; e.pClaro[k] = claro; e.pHalo[k] = halo;
+    ponto(e, k, PE[o], PE[o + 1], PE[o + 2], tam, a, claroC, halo);
   }
-  const ga = e.gP.attributes;
-  ga.position.needsUpdate = true; ga.aSize.needsUpdate = true; ga.aA.needsUpdate = true; ga.aClaro.needsUpdate = true; ga.aHalo.needsUpdate = true;
 
   // ---- linhas ----
   qd = 0;
+  // pegadas: ao sair, cada figura deixa o preto do cartão no lugar do impresso (alfa 0 → 1 em 0,2 s); nós em disco
+  const LW = e.C.LW || 1050, pxCard = e.escCard / LW;
+  for (let q = 0; q < e.pegadas.length; q++) {
+    const pg = e.pegadas[q], c = comps[pg.c], aF = CONF ? 0 : sstep(c.tL, c.tL + .2, tc) * e.visPeg * (1 - e.extK), A0 = e.C.nos[pg.a], B0 = e.C.nos[pg.b];
+    if (aF < .003) { quad(e, 0, 0, 0, 0, 0, 0, 0, e.corPapel, 0, 0); continue; }
+    if (pg.no < 0) { xfM(Mpap, A0.X, A0.Y, 0, TMP, 0); const x0 = TMP[0], y0 = TMP[1], z0 = TMP[2]; xfM(Mpap, B0.X, B0.Y, 0, TMP, 0); quad(e, x0, y0, z0, TMP[0], TMP[1], TMP[2], Math.max(3.3, 4.5 * pxCard), e.corPapel, aF, 0); }
+    else {
+      const rpx = pg.no * pxCard + 1.05, r = rpx / Math.max(1e-3, pxCard) / LW;
+      xfM(Mpap, A0.X - r, A0.Y, 0, TMP, 0); const x0 = TMP[0], y0 = TMP[1], z0 = TMP[2]; xfM(Mpap, A0.X + r, A0.Y, 0, TMP, 0);
+      quad(e, x0, y0, z0, TMP[0], TMP[1], TMP[2], 2 * rpx, e.corPapel, aF, 0);
+    }
+  }
   for (let q = 0; q < e.linhasC.length; q++) {
     const l = e.linhasC[q], c = comps[l.c], L = CAM[c.L];
     const ks = easeIO(clamp01((tc - c.tS) / DS));
     let a = mix(.72, L.aL, ks);
     if (c.alim) a *= 1 - sstep(c.tU, c.tU + .35, tc);
-    const oa = l.a * 3, ob = l.b * 3;
-    quad(e, PE[oa], PE[oa + 1], PE[oa + 2], PE[ob], PE[ob + 1], PE[ob + 2], CONF ? .8 : mix(1.05, L.larg, ks), mixCor(C_CLARO, L.corL, ks), CONF ? 1 : a, mix(.28, L.glow, ks));
+    const oa = l.a * 3, ob = l.b * 3, w = CONF ? .8 : mix(1.05, L.larg, ks);
+    quad(e, PE[oa], PE[oa + 1], PE[oa + 2], PE[ob], PE[ob + 1], PE[ob + 2], w, mixCor(C_CLARO, L.corL, ks), CONF ? 1 : a, mix(.28, L.glow, ks));
   }
   for (let q = 0; q < e.linhasEco.length; q++) {
     const l = e.linhasEco[q], oa = l.a * 3, ob = l.b * 3;
@@ -1002,34 +1630,120 @@ function atualizarEfeito(t, dt) {
     const a = CONF ? 0 : (pr > 0 ? .84 * sstep(0, .2, pr) : 0) + .2 * fx;
     quad(e, x0, y0, z0, TMP[0], TMP[1], TMP[2], 1.4 + .3 * fx, mixCor(C_CLARO, C_MARFIM, fx), a, .26 + .4 * fx);
   }
+  // rastro curto das estrelas-guia do nome (voo e descida)
+  const kLag = 1 - Math.exp(-dt / .05), LAG = e.LAG;
+  for (let q = 0; q < e.guias.length; q++) {
+    const i = e.guias[q], el = els[i], o = i * 3, l = e.letras[el.letra];
+    if (tc <= el.dep) { LAG[o] = PE[o]; LAG[o + 1] = PE[o + 1]; LAG[o + 2] = PE[o + 2]; }
+    else { LAG[o] += (PE[o] - LAG[o]) * kLag; LAG[o + 1] += (PE[o + 1] - LAG[o + 1]) * kLag; LAG[o + 2] += (PE[o + 2] - LAG[o + 2]) * kLag; }
+    const a = CONF ? 0 : .55 * sstep(el.dep, el.dep + .15, t) * (1 - sstep(l.tf + QUEDA - .05, l.tf + QUEDA + .1, t)) * (t > el.arr + .05 && t < l.tf ? .25 : 1);
+    quad(e, LAG[o], LAG[o + 1], LAG[o + 2], PE[o], PE[o + 1], PE[o + 2], 1.1, C_CHAMP, a, .3);
+  }
+  atualizarFogos(e, t, dt, F, claro, pxCard);
   const gl = e.gL.attributes;
   gl.aP0.needsUpdate = true; gl.aP1.needsUpdate = true; gl.aVis.needsUpdate = true; gl.aCol.needsUpdate = true;
+  const ga = e.gP.attributes;
+  ga.position.needsUpdate = true; ga.aSize.needsUpdate = true; ga.aA.needsUpdate = true; ga.aClaro.needsUpdate = true; ga.aHalo.needsUpdate = true;
 
-  // ---- uniforms: luz das linhas, clareira, fundo claro, painel, textos ----
+  // ---- uniforms: luz das linhas, clareira, painel, textos ----
   const U = e.uni;
   U.uPR.value = renderer.getPixelRatio(); renderer.getDrawingBufferSize(U.uRes.value);
   U.uFrente.value = CONF ? 1e9 : (t - T_LUZ0) / (T_LUZ1 - T_LUZ0) * e.dmax;
   U.uLuz.value = t < e.tLuzFim || CONF ? 1 : 0;
+  U.uLuzK.value = CONF ? 1 : sstep(-.05, .12, t);         // o papel acorda em ~0,15 s, sem piscar no reconhecimento
   for (let z = 0; z < 3; z++) { const r = e.zonas[z]; e.zk[z].set(F.cx + r[0] * F.kpx, F.cy - r[1] * F.kpx, r[2] * F.kpx, r[3] * F.kpx); }
   U.uZK.value = CONF ? 0 : sstep(2.1, 2.45, t);
-  if (t - e.tLuz > .33) {
-    e.tLuz = t;
-    const z0 = e.zonas[0], hw = (e.meiaBloco + .05) * F.kpx;
-    const l = luzDoFundo(F.cx - hw, F.cy - (e.zTopo) * F.kpx, 2 * hw, (e.zTopo - e.zBase) * F.kpx);
-    if (l != null) e.luz = e.luz == null ? l : e.luz + (l - e.luz) * .5;
+  // painel ("segundo cartão", só no claro): o céu, o 2027, o nome e a assinatura dentro do preto do cartão; a base
+  // desce junto com cada linha do nome e com a assinatura. Cantos com o raio fixo do cartão impresso.
+  const vu = e.veu.material.uniforms, pad = e.padU, mwT = .5 + pad;
+  const kAb = claro && !CONF ? easeOut(clamp01((t - e.tAbre) / .42)) : 0;
+  const topo = e.zTopo + F.hc + FOLGA_CEU;
+  let base = -e.H27 / 2 - pad;
+  for (let j = 0; j < e.basesPainel.length; j++) { const bp = e.basesPainel[j]; base = mix(base, bp[1] - pad, easeIO(clamp01((t - bp[0]) / .45))); }
+  base -= e.extU * e.extK;                                         // sem o cartão na imagem, o painel desce e vira o céu dos fogos
+  // abre como um horizonte: uma linha que cresce para cima e para baixo, sempre no preto cheio
+  const meio = (topo + base) / 2, mh = (topo - base) / 2 * kAb, mw = mwT * mix(.9, 1, kAb);
+  vu.uA.value = kAb > 0 ? mix(.97, 1, e.extK) * clamp01(kAb * 12) : 0; vu.uC.value.set(0, meio - e.veuY); vu.uH.value.set(mw, mh);
+  vu.uR.value = Math.min(mh, .035 * 2 * mwT); vu.uF.value = 1.6 / F.kpx;
+  U.uPainel.value.set(F.cx, F.cy - meio * F.kpx, mw * F.kpx, mh * F.kpx);
+  U.uPainelA.value = kAb > 0 ? 1 : 0; U.uPainelR.value = vu.uR.value * F.kpx;
+  // quadrilátero do cartão na tela (px css), na ordem do contorno
+  U.uCartaoK.value = claro ? e.cartaoK : 0;
+  if (claro) {
+    const cc = e.cantos;
+    _V.set(cc[0], cc[1], 0).applyMatrix4(Mpap).project(camera); const ax = (_V.x + 1) / 2 * e.W, ay = (1 - _V.y) / 2 * e.H;
+    _V.set(cc[2], cc[3], 0).applyMatrix4(Mpap).project(camera); const bx = (_V.x + 1) / 2 * e.W, by = (1 - _V.y) / 2 * e.H;
+    _V.set(cc[6], cc[7], 0).applyMatrix4(Mpap).project(camera); const cx2 = (_V.x + 1) / 2 * e.W, cy2 = (1 - _V.y) / 2 * e.H;
+    _V.set(cc[4], cc[5], 0).applyMatrix4(Mpap).project(camera);
+    U.uCartaoA.value.set(ax, ay, bx, by); U.uCartaoB.value.set(cx2, cy2, (_V.x + 1) / 2 * e.W, (1 - _V.y) / 2 * e.H);
   }
-  const claroF = sstep(.36, .8, e.luz ?? .3);
-  U.uSombra.value = CONF ? 0 : claroF;
-  const vu = e.veu.material.uniforms;
-  vu.uA.value = CONF ? 0 : .9 * claroF * sstep(2.2, 2.45, t);
-  vu.uK.value = easeOut(clamp01((t - 2.2) / .6));
-  const baixoV = mix(e.baixo0 - .03, e.zBase - .02, sstep(3.3, 3.95, t)), pk = vu.uK.value;
-  vu.uC.value.set(0, (e.zTopo + .03 + baixoV) / 2 - e.pv.c[1]); vu.uH.value.set(e.pv.h[0], (e.zTopo + .03 - baixoV) / 2);
-  U.uPainel.value.set(F.cx, F.cy - (e.zTopo + .03 + baixoV) / 2 * F.kpx, e.pv.h[0] * mix(.7, 1, pk) * F.kpx, (e.zTopo + .03 - baixoV) / 2 * mix(.45, 1, pk) * F.kpx);
-  U.uPainelA.value = CONF ? 0 : sstep(2.2, 2.45, t); U.uPainelR.value = .09 * F.kpx;
   const ut = e.uniT;
-  ut.uT.value = t; ut.uAV.value = CONF ? 0 : sstep(3.55, 4.05, t); ut.uAH.value = CONF ? 0 : sstep(4.75, 5.2, t);
-  if (CONF) ut.uT.value = -9;
+  ut.uT.value = CONF ? -9 : t; ut.uAV.value = CONF ? 0 : sstep(3.55, 4.05, t); ut.uAH.value = CONF ? 0 : sstep(e.tAssin, e.tAssin + .45, t); ut.uVx.value = varre;
+}
+
+// ---- fogos de ouro (o fim): foguetes com rastro fino sobem da base do quadro e abrem em chuva de ouro. Só na parte
+// de baixo, entre a assinatura e a base do quadro (a clareira os apaga perto do bloco). No claro, só sobre o preto: o
+// cartão impresso, se ele estiver ali, ou o painel, que desce até a base do quadro para recebê-los.
+function cartaoEmbaixo(e, yBase) {
+  if (!cartaoNaImagem() || e.escCard < .3 * e.FR.w) return false;
+  _V.set(0, 0, 0).applyMatrix4(Mpap).project(camera);
+  return (1 - _V.y) / 2 * e.H > yBase;
+}
+function atualizarFogos(e, t, dt, F, claro, pxCard) {
+  const FR = e.FR, baseBloco = F.cy - (e.yBaixo - (claro ? e.padU : 0)) * F.kpx, fimQ = FR.y + .965 * FR.h;
+  const cb = cartaoEmbaixo(e, baseBloco);
+  e.semC = cb ? 0 : e.semC + dt;
+  if (claro && t > e.tVarre - .42) {
+    if (e.semC > .6) e.extA = 1;                  // uma vez aberto, fica (nada de painel sobe-e-desce)
+    e.extU = Math.max(0, fimQ - baseBloco) / F.kpx;
+    e.extK += (e.extA - e.extK) * (1 - Math.exp(-dt / .14));
+  }
+  const z0 = baseBloco + (claro ? 0 : .025) * FR.h, z1 = claro ? fimQ : FR.y + .98 * FR.h, zh = Math.max(0, z1 - z0);
+  const R0 = Math.min(.31 * FR.w, zh * .5);
+  for (let fi = 0; fi < e.fogos.length; fi++) {
+    const f = e.fogos[fi], tau = t - f.t, sub = SOBE_FOGO, sg = tau - sub;
+    // onde explode: decidido no lançamento
+    if (!f.decidido && tau >= 0) { f.decidido = true; f.noCartao = !!f.vg && cb; }
+    let xb, yb, Rf;
+    if (f.noCartao) {
+      _V.set(f.vg[0], f.vg[1], 0).applyMatrix4(Mpap).project(camera);
+      xb = (_V.x + 1) / 2 * e.W; yb = (1 - _V.y) / 2 * e.H;
+      Rf = Math.min(1.05 * R0, Math.max(.72 * R0, 1.5 * f.vg[2] * pxCard)) * f.esc;
+    } else {
+      Rf = R0 * f.esc;
+      xb = FR.x + f.fx * FR.w;
+      yb = z0 + .92 * Rf + f.fy * Math.max(0, zh - 1.75 * Rf);
+    }
+    xb = Math.max(FR.x + .85 * Rf, Math.min(FR.x + FR.w - .85 * Rf, xb));     // inteira dentro do quadro
+    const vivo = !CONF && R0 > 20;
+    f.B.set(xb, yb, Rf, vivo && sg > 0 ? sg : -1);
+    // foguete: rastro fino que afina e apaga para trás, desacelerando até o ponto da explosão
+    const xi = xb + (xb < FR.x + FR.w / 2 ? -1 : 1) * .045 * FR.w, yi = FR.y + FR.h + 6;
+    const fimF = 1 - sstep(sub - .06, sub + .16, tau), voa = vivo && tau > 0 && tau < sub + .18;
+    for (let j = 0; j < NRAST; j++) {
+      if (voa) {
+        const ka = easeOut(clamp01((tau - .045 * j) / sub)), kb = easeOut(clamp01((tau - .045 * (j + 1)) / sub));
+        pxMundo(F, mix(xi, xb, ka), mix(yi, yb, ka), TMP, 0);
+        const x0 = TMP[0], y0 = TMP[1], zz = TMP[2];
+        pxMundo(F, mix(xi, xb, kb), mix(yi, yb, kb), TMP, 0);
+        const g = 1 - j / NRAST;
+        quad(e, x0, y0, zz, TMP[0], TMP[1], TMP[2], .7 + .6 * g, mixCor(C_OURO, C_CHAMP, g), .85 * g * g * fimF, .22 * g);
+      } else quad(e, 0, 0, 0, 0, 0, 0, 0, C_OURO, 0, 0);
+    }
+    const kc = e.els[f.cab].pi, kfl = e.els[f.flash].pi;
+    if (voa && tau < sub + .03) {
+      const k = easeOut(Math.min(1, tau / sub));
+      pxMundo(F, mix(xi, xb, k), mix(yi, yb, k), TMP, 0);
+      ponto(e, kc, TMP[0], TMP[1], TMP[2], 1.9, .95 * (1 - sstep(sub - .04, sub + .03, tau)), .6, .55);
+    } else ponto(e, kc, 0, 0, 0, 1, 0, 0, 0);
+    // núcleo da explosão: o único marfim, um instante
+    if (vivo && sg > -.02 && sg < .4) {
+      pxMundo(F, xb, yb, TMP, 0);
+      ponto(e, kfl, TMP[0], TMP[1], TMP[2], 4.2, .85 * Math.exp(-Math.max(0, sg) / .09) * sstep(-.02, .01, sg), 1, .95);
+    } else ponto(e, kfl, 0, 0, 0, 1, 0, 0, 0);
+  }
+  e.uniF.uT.value = t;
+  e.chuva.visible = !ativo || t > e.tVarre - .3;
 }
 
 // ---------------------------------------------------------------- montagem com nova tentativa
@@ -1038,9 +1752,12 @@ function tentarMontar() {
   try {
     const box = $('ar');
     efeito = montarEfeito();
-    efeito.W = box.clientWidth; efeito.H = box.clientHeight;
+    efeito.W = box.clientWidth; efeito.H = box.clientHeight; efeito.FR = quadroGravacao(efeito.W, efeito.H);
+    window.__horizont = { contagem: efeito.contagem, efeito: () => efeito };
+    tHeroi = efeito.tHeroi;
     efeito.raiz.visible = true;
-    try { renderer.compile(scene, camera); renderer.initTexture(efeito.tex); } catch (e) { /* compila no 1º quadro */ }
+    // compila e desenha uma vez (tudo fora da tela, sob a tela inicial): o 1º quadro do efeito não engasga
+    try { renderer.compile(scene, camera); renderer.initTexture(efeito.tex); renderer.render(scene, camera); } catch (e) { /* compila no 1º quadro */ }
     efeito.raiz.visible = ativo;
     return true;
   } catch (e) {
@@ -1051,44 +1768,85 @@ function tentarMontar() {
   }
 }
 
-// ---------------------------------------------------------------- gravação e compartilhamento
-let compR = null;
+// ---------------------------------------------------------------- gravação (9:16) e compartilhamento
+let compR = null, nComp = 0, posterBlob = null;
 function prepararComposicao() {
-  const box = $('ar').getBoundingClientRect();
-  const k = Math.min(Math.min(2, window.devicePixelRatio || 1), 1280 / Math.max(box.width, box.height));
   comp = document.createElement('canvas');
-  comp.width = Math.round(box.width * k / 2) * 2; comp.height = Math.round(box.height * k / 2) * 2;
+  comp.width = GRAV_W; comp.height = GRAV_H;
+  // na página (atrás da câmera, do tamanho de um selo): com o canvas solto, o Chrome às vezes parava de entregar
+  // quadros ao gravador e o vídeo congelava por segundos
+  comp.setAttribute('aria-hidden', 'true');
+  comp.style.cssText = 'position:fixed;left:0;top:0;width:9px;height:16px;z-index:-9;pointer-events:none';
+  document.body.appendChild(comp);
   ctx = comp.getContext('2d');
   medirComposicao();
 }
 function medirComposicao() {
-  const box = $('ar').getBoundingClientRect(), k = comp.width / box.width;
+  const box = $('ar').getBoundingClientRect(), FR = quadroGravacao(box.width, box.height), k = GRAV_W / FR.w;
   const vr = mindar.video.getBoundingClientRect(), cr = renderer.domElement.getBoundingClientRect();
-  compR = [(vr.left - box.left) * k, (vr.top - box.top) * k, vr.width * k, vr.height * k, (cr.left - box.left) * k, (cr.top - box.top) * k, cr.width * k, cr.height * k];
+  const ox = box.left + FR.x, oy = box.top + FR.y;
+  compR = [(vr.left - ox) * k, (vr.top - oy) * k, vr.width * k, vr.height * k, (cr.left - ox) * k, (cr.top - oy) * k, cr.width * k, cr.height * k];
 }
 function desenharComposicao() {
   const r = compR;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, comp.width, comp.height);
   ctx.drawImage(mindar.video, r[0], r[1], r[2], r[3]);
   ctx.drawImage(renderer.domElement, r[4], r[5], r[6], r[7]);
+  for (let i = 0; i < gravadores.length; i++) if (gravadores[i].trilha) gravadores[i].trilha.requestFrame();      // entrega o quadro ao gravador agora (o canvas de composição fica fora da página)
+  // de tempos em tempos, uma leitura mínima do canvas de composição obriga o navegador a descarregar os desenhos
+  // pendentes (sem isso, alguns navegadores deixam o canvas fora da página "parado" e o vídeo congela)
+  if (++nComp % 6 === 0) { try { if (!amostra) { amostra = document.createElement('canvas'); amostra.width = amostra.height = 16; amostra.g = amostra.getContext('2d', { willReadFrequently: true }); } amostra.g.drawImage(comp, 0, 0, 2, 2); amostra.g.getImageData(0, 0, 1, 1); } catch (e) { /* segue */ } }
 }
-function tipoVideo() {
-  const op = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
-  return op.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+function tiposVideo() {
+  return ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].filter(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+}
+// Um gravador só: abrir reservas enquanto o primeiro ainda liga fazia os codificadores disputarem o aparelho e o vídeo
+// congelava ~5 s (3 em 8 nos testes; com um só, nenhum). A reserva existe apenas para erro do próprio gravador; se nada
+// gravar, a pessoa leva a foto do quadro final (ver finalizar()).
+const gravadores = [];
+function ligarGravador(tipo) {
+  const stream = comp.captureStream(30), tr = stream.getVideoTracks()[0] || null;
+  const taxa = dtMedio > .036 ? 3.2e6 : 8e6;           // aparelho lento: menos quadros, menos bits (o codificador acompanha)
+  const r = { g: null, trilha: tr && typeof tr.requestFrame === 'function' ? tr : null, pedacos: [], bytes: 0, ini: performance.now(), fim: 0, pronto: false, parou: false };
+  try { r.g = new MediaRecorder(stream, tipo ? { mimeType: tipo, videoBitsPerSecond: taxa } : undefined); }
+  catch (e) { r.g = new MediaRecorder(stream); }
+  r.g.ondataavailable = ev => { if (ev.data && ev.data.size) { r.pedacos.push(ev.data); r.bytes += ev.data.size; } };
+  r.g.onstart = () => { r.pronto = true; };
+  r.g.onerror = ev => { console.warn('gravador', ev.error && ev.error.message); if (gravando && !r.trocado) { r.trocado = true; reserva(); } };
+  r.g.onstop = () => { r.parou = true; r.fim = performance.now(); if (!gravando && gravadores.every(x => x.parou)) encerrarGravacao(); };
+  r.g.start(250);
+  gravadores.push(r);
+  return r;
+}
+let timerReserva;
+function reserva() {
+  clearTimeout(timerReserva);
+  if (!gravando || gravadores.some(r => r.pronto && !r.trocado) || gravadores.length >= 3) return;
+  const tipos = tiposVideo();
+  try { ligarGravador(gravadores.length === 1 ? tipos[0] : tipos.find(t => t.includes('webm')) || tipos[0]); } catch (e) { console.error(e); return; }
+  timerReserva = setTimeout(reserva, 1700);
+}
+function encerrarGravacao() {
+  if (gravador && gravador.encerrado) return;
+  clearTimeout(timerFim); clearTimeout(timerReserva);
+  gravador = gravadores.find(r => r.bytes > 20000) || null;
+  if (gravador) { gravador.encerrado = true; pedacos = gravador.pedacos; gravIni = gravador.ini; gravFim = gravador.fim || performance.now(); }
+  finalizar();
 }
 function iniciarGravacao() {
   $('rec').style.display = 'block'; $('dica').style.display = 'none'; $('mira').style.display = 'none';
+  gravIni = performance.now();
   try {
     prepararComposicao();
-    const stream = comp.captureStream(30), tipo = tipoVideo();
-    try { gravador = new MediaRecorder(stream, tipo ? { mimeType: tipo, videoBitsPerSecond: 6e6 } : undefined); }
-    catch (e) { gravador = new MediaRecorder(stream); }
-    pedacos = [];
-    gravador.ondataavailable = ev => { if (ev.data && ev.data.size) pedacos.push(ev.data); };
-    gravador.onstop = () => { gravFim = performance.now(); finalizar(); };
-    gravador.start(250); gravando = true; gravIni = performance.now();
-  } catch (e) { console.error(e); gravador = null; }
-  timerFim = setTimeout(() => { gravando = false; if (gravador && gravador.state !== 'inactive') gravador.stop(); else finalizar(); }, DUR_GRAV);
+    gravando = true;
+    ligarGravador(tiposVideo()[0] || '');
+  } catch (e) { console.error(e); }
+  timerFim = setTimeout(() => {
+    gravando = false;
+    let algum = false;
+    for (const r of gravadores) { try { if (r.g.state !== 'inactive') { r.g.stop(); algum = true; } else r.parou = true; } catch (e) { r.parou = true; } }
+    if (!algum) encerrarGravacao(); else timerFim = setTimeout(encerrarGravacao, 2500);      // nunca fica esperando para sempre
+  }, DUR_GRAV);
 }
 function finalizar() {
   $('rec').style.display = 'none';
@@ -1096,69 +1854,89 @@ function finalizar() {
   renderer.setAnimationLoop(null);
   const pv = $('preview');
   if (gravador && pedacos.length) {
-    const tipo = (gravador.mimeType || 'video/mp4').split(';')[0], ext = tipo.includes('mp4') ? 'mp4' : 'webm';
+    const tipo = (gravador.g.mimeType || 'video/mp4').split(';')[0], ext = tipo.includes('mp4') ? 'mp4' : 'webm';
     const blob = new Blob(pedacos, { type: tipo });
     arquivo = new File([blob], `horizont-2027.${ext}`, { type: tipo });
-    if (posterURL) { pv.poster = posterURL; $('prev').style.backgroundImage = 'url(' + posterURL + ')'; pv.style.opacity = '0'; }
-    if (comp) pv.style.aspectRatio = comp.width + ' / ' + comp.height;
-    // a prévia abre no quadro herói (2027 + nome), não no quadro 0: posiciona antes de tocar
-    // (o MP4 fragmentado do gravador costuma informar a duração certa só depois do loadedmetadata)
-    // (o MP4 fragmentado do gravador revela a duração aos poucos: só salta quando ela já cobre o quadro herói;
-    //  até lá a prévia mostra o pôster, que é o próprio quadro herói)
-    const esperado = Math.max(1, (gravFim - gravIni) / 1000 - .9), alvoT = Math.min(T_HEROI, esperado - .4);
-    let posto = false, forcado = false, alvoAtual = alvoT;
+    if (posterURL) { pv.poster = posterURL; $('prev').style.backgroundImage = 'url(' + posterURL + ')'; }
+    pv.style.opacity = '0';
+    // a prévia abre no quadro herói (2027 + nome + fogos), nunca no quadro 0: posiciona antes de mostrar; se o
+    // navegador não conseguir saltar até lá, toca escondido desde o início (o pôster fica à vista) e só aparece
+    // quando passa do quadro herói
+    const esperado = Math.max(1, (gravFim - gravIni) / 1000 - .9), alvoT = Math.min(tHeroi + .1, esperado - .4);
+    let posto = false, alvoAtual = alvoT, escondido = false, tentativasSalto = 0;
     const tocar = () => { pv.style.opacity = '1'; const r = pv.play(); if (r && r.catch) r.catch(() => {}); };
+    const tocarEscondido = () => {
+      posto = true; escondido = true; pv.style.opacity = '0';
+      try { pv.currentTime = 0; } catch (e) { /* ignora */ }
+      const r = pv.play(); if (r && r.catch) r.catch(() => {});
+    };
     const posicionar = () => {
       if (posto || pv.seeking) return;
       const d = pv.duration;
-      if (!forcado && !(isFinite(d) && d >= alvoT + .3)) return;
-      alvoAtual = isFinite(d) ? Math.max(0, Math.min(alvoT, d - .4)) : alvoT;
-      try { pv.currentTime = alvoAtual; } catch (e) { posto = true; tocar(); }
+      if (!(isFinite(d) && d >= alvoT + .3)) return;
+      alvoAtual = Math.max(0, Math.min(alvoT, d - .4));
+      try { pv.currentTime = alvoAtual; } catch (e) { tocarEscondido(); }
     };
     for (const ev of ['loadedmetadata', 'durationchange', 'loadeddata', 'canplay', 'canplaythrough', 'progress']) pv.addEventListener(ev, posicionar);
-    // o salto pode parar antes (o navegador ainda não sabe ir tão longe): tenta de novo; só mostra e toca no quadro herói
-    // e às vezes o decodificador mostra outro quadro depois do salto: confere com o quadro herói; se não bater,
-    // toca escondido desde o início (o pôster continua à vista) e só aparece quando chega no herói
-    let escondido = false;
     pv.addEventListener('seeked', () => {
       if (posto) return;
-      if (pv.currentTime < alvoAtual - .3 && !forcado) { setTimeout(posicionar, 120); return; }
+      if (pv.currentTime < alvoAtual - .3) { if (++tentativasSalto < 8) setTimeout(posicionar, 120); else tocarEscondido(); return; }
       posto = true;
-      if (forcado || pareceHeroi(amostrarQuadro(pv), amostraHeroi)) { tocar(); return; }
-      escondido = true; try { pv.currentTime = 0; } catch (e) { /* ignora */ }
-      const r = pv.play(); if (r && r.catch) r.catch(() => {});
+      if (pareceHeroi(amostrarQuadro(pv), amostraHeroi)) { tocar(); return; }
+      tocarEscondido();
     });
     pv.addEventListener('timeupdate', () => { if (escondido && pv.currentTime >= alvoAtual - .15) { escondido = false; pv.style.opacity = '1'; } });
-    // depois do fim, segura o último quadro (composição completa) e recomeça do início
-    pv.addEventListener('ended', () => setTimeout(() => { try { pv.currentTime = 0; } catch (e) { /* ignora */ } tocar(); }, 1500));
-    setTimeout(() => { if (!posto) { forcado = true; posicionar(); setTimeout(() => { if (!posto) { posto = true; tocar(); } }, 600); } }, 3500);
+    // depois do fim, segura o último quadro (composição completa) e recomeça escondido: só aparece depois de 0,3 s
+    // (o quadro 0 é só o cartão)
+    pv.addEventListener('ended', () => setTimeout(() => {
+      escondido = true; alvoAtual = .45; pv.style.opacity = '0';
+      try { pv.currentTime = .4; } catch (e) { /* ignora */ }
+      const r = pv.play(); if (r && r.catch) r.catch(() => {});
+    }, 1500));
+    setTimeout(() => { if (!posto) tocarEscondido(); }, 3500);
+    pv.preload = 'auto';
     pv.src = URL.createObjectURL(blob);
+    try { pv.load(); } catch (e) { /* ignora */ }
   } else {
-    $('btnShare').classList.add('oculto');
-    const d = $('dicaShare'); d.classList.remove('oculto'); d.textContent = 'Não foi possível gravar o vídeo neste navegador.';
+    // sem vídeo: ninguém sai de mãos vazias — vale a foto do quadro herói (2027 + nome + fogos)
+    const d = $('dicaShare'); d.classList.remove('oculto');
+    if (posterBlob) {
+      arquivo = new File([posterBlob], 'horizont-2027.jpg', { type: 'image/jpeg' });
+      pv.poster = posterURL; $('prev').style.backgroundImage = 'url(' + posterURL + ')';
+      $('final').querySelector('.pronto').textContent = 'Sua foto está pronta';
+      $('btnSalvar').textContent = 'Salvar foto';
+      d.textContent = 'O vídeo não gravou desta vez. Use a foto ou toque em Gravar de novo.';
+    } else {
+      $('btnShare').classList.add('oculto'); $('btnSalvar').classList.add('oculto');
+      d.textContent = 'O vídeo não gravou desta vez. Toque em Gravar de novo.';
+    }
   }
   $('final').classList.remove('oculto');
+}
+function salvar() {
+  if (!arquivo) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(arquivo); a.download = arquivo.name; a.click();
+  const d = $('dicaShare'); d.classList.remove('oculto');
+  d.textContent = arquivo.type.startsWith('image') ? 'A foto foi salva. Abra o Instagram, crie um Stories e escolha a foto na galeria.' : 'O vídeo foi salvo. Abra o Instagram, crie um Stories e escolha o vídeo na galeria.';
 }
 async function compartilhar() {
   if (!arquivo) return;
   if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
     try { await navigator.share({ files: [arquivo] }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
-  const a = document.createElement('a'); a.href = $('preview').src; a.download = arquivo.name; a.click();
-  const d = $('dicaShare'); d.classList.remove('oculto');
-  d.textContent = 'O vídeo foi salvo. Abra o Instagram, crie um Stories e escolha o vídeo na galeria.';
+  salvar();
 }
 
 // ---------------------------------------------------------------- fluxo
 function quadro() {
   const agora = performance.now();
+  if (quadroAnt) dtMedio += (Math.min(.1, (agora - quadroAnt) / 1000) - dtMedio) * (ativo ? .08 : .2);     // ritmo do aparelho
+  quadroAnt = agora;
   if (!efeito && tentativas < 6 && agora >= proximaTentativa) tentarMontar();
   if (ativo && efeito) {
     const dt = Math.min(.1, Math.max(0, (agora - ultimoQuadro) / 1000)); ultimoQuadro = agora;
     const t = CONF ? .5 : PAUSA ?? Math.max(-ATRASO, (agora - t0Efeito) / 1000);
-    // depois do papel nada mais depende do rastreamento: para o MindAR (a detecção sem o cartão é o que mais pesa)
-    if (!rastreioParado && mindar.controller && (t > 3.2 || (!anchor.visible && agora - perdidoEm > 600 && t > .4))) { rastreioParado = true; try { mindar.controller.stopProcessVideo(); } catch (err) { /* segue */ } }
-    if (anchor.visible) perdidoEm = Infinity; else if (perdidoEm === Infinity) perdidoEm = agora;
+    // o rastreio nunca para durante o efeito: a cadência cai quando o aparelho está lento (ver cadencia())
     if (!efeito.raiz.visible) efeito.raiz.visible = true;
     try { atualizarEfeito(t, dt); falhas = 0; }
     catch (err) { if (++falhas <= 2) console.error(err); if (falhas > 45) efeito.raiz.visible = false; }
@@ -1166,45 +1944,71 @@ function quadro() {
   renderer.render(scene, camera);
   if (gravando) {
     desenharComposicao();
-    if (!posterPedido && ativo && (agora - t0Efeito) / 1000 >= T_HEROI) {
+    if (!posterPedido && ativo && (agora - t0Efeito) / 1000 >= tHeroi) {
       posterPedido = true; amostraHeroi = amostrarQuadro(comp);
-      try { comp.toBlob(b => { if (b) posterURL = URL.createObjectURL(b); }, 'image/jpeg', .9); } catch (e) { /* sem pôster */ }
+      try { comp.toBlob(b => { if (b) { posterBlob = b; posterURL = URL.createObjectURL(b); } }, 'image/jpeg', .9); } catch (e) { /* sem pôster */ }
     }
   }
 }
+function aoRedimensionar() {
+  if (efeito) { efeito.W = $('ar').clientWidth; efeito.H = $('ar').clientHeight; efeito.FR = quadroGravacao(efeito.W, efeito.H); }
+  if (comp) setTimeout(medirComposicao, 300);
+}
 async function comecar() {
-  $('btnComecar').disabled = true; $('btnComecar').textContent = 'Abrindo a câmera…';
+  if (iniciando) return;
+  iniciando = true;
+  marcar('toque');
+  const btn = $('btnComecar');
+  btn.disabled = true; btn.textContent = 'Abrindo a câmera…'; $('erro').classList.add('oculto');
+  tempos.noToque = aquecido ? `${aquecido.passo}/5 trechos` : 'ainda carregando';
+  if (aquecido && !aquecido.feito) aquecido.parar = true;      // o que falta do aquecimento espera a câmera aparecer
+  const pedido = pedirCamera();                                // o aviso de permissão aparece já
+  pedido.catch(() => { /* tratado abaixo */ });
+  let camAberta = false;
   try {
-    await carregando;
-    iniciarScratch();
-    mindar = new MindARThree({ container: $('ar'), imageTargetSrc: alvoURL, uiLoading: 'no', uiScanning: 'no', uiError: 'no', filterMinCF: .0001, filterBeta: .001 });
-    ({ renderer, scene, camera } = mindar);
-    anchor = mindar.addAnchor(0);
-    ultima = new THREE.Matrix4();
-    anchor.onTargetUpdate = () => { if (anchor.visible) ultima.copy(anchor.group.matrix); };
-    anchor.onTargetFound = () => {
-      ultima.copy(anchor.group.matrix);
-      if (ativo) return;
-      ativo = true; ultimoQuadro = performance.now(); t0Efeito = ultimoQuadro + ATRASO * 1000; clearTimeout(timerDica);
-      if (efeito) efeito.raiz.visible = true;
-      iniciarGravacao();
-    };
-    await mindar.start();
-    tentarMontar();                       // monta e compila já: sem engasgo quando o cartão aparece
+    await preparando;
+    if (!efeito) tentarMontar();
+    if (!mindar.controller) mindar.controller = controleProvisorio(640, 480);   // o resize() do MindAR precisa de um controle
+    // giroscópio: reserva da paralaxe (Android). No iPhone ele pediria uma 2ª permissão junto com a da câmera;
+    // lá a paralaxe vem só do rastreio do cartão, que agora segue ligado até o fim.
+    window.addEventListener('deviceorientation', ev => { if (ev.beta != null && ev.gamma != null) { gyro.ok = true; gyro.b = ev.beta; gyro.g = ev.gamma; } });
+    const stream = await pedido.catch(() => { throw new Error('câmera'); });
+    marcar('liberada');
+    await ligarVideo(stream);
+    const v = mindar.video;
+    tempos.video = `${v.videoWidth}×${v.videoHeight}`;
+    if (mindar.controller.provisorio) mindar.controller = controleProvisorio(v.videoWidth, v.videoHeight);
+    mindar.resize(); aoRedimensionar();
+    await primeiroQuadro(v);
+    // câmera na tela já: o reconhecimento termina de preparar por trás
     $('inicio').classList.add('oculto');
-    $('dica').style.display = 'block'; $('mira').style.display = 'block';
-    timerDica = setTimeout(() => { $('dica').textContent = 'Chegue mais perto e deixe o cartão inteiro dentro do contorno, com boa luz'; }, 9000);
-    window.addEventListener('resize', () => { if (efeito) { efeito.W = $('ar').clientWidth; efeito.H = $('ar').clientHeight; } if (comp) setTimeout(medirComposicao, 300); });
+    $('mira').style.display = 'block';
+    dica('Preparando as estrelas…', true);
+    camAberta = true;
+    marcar('camera');
     renderer.setAnimationLoop(quadro);
+    try { await iniciarAR(); }
+    catch (err) { console.error(err); await mindar._startAR(); }      // reserva: o caminho do próprio MindAR
+    marcar('ar');
+    if (!ativo) dica('Aponte para a frente do cartão');
+    timerDica = setTimeout(() => { if (!ativo) dica('Chegue mais perto e deixe o cartão inteiro dentro do contorno, com boa luz'); }, 9000);
   } catch (e) {
     console.error(e);
-    $('btnComecar').disabled = false; $('btnComecar').textContent = 'Tentar de novo';
+    iniciando = false;
+    if (camAberta) { dica('Não consegui iniciar o reconhecimento. Recarregue a página para tentar de novo.'); return; }
+    pedido.then(st => st.getTracks().forEach(t => t.stop())).catch(() => { /* sem câmera */ });
+    try { if (mindar && mindar.video) { mindar.video.srcObject && mindar.video.srcObject.getTracks().forEach(t => t.stop()); mindar.video.remove(); mindar.video = null; } } catch (err) { /* ignora */ }
+    btn.disabled = false; btn.textContent = 'Tentar de novo';
     const er = $('erro'); er.classList.remove('oculto');
     er.textContent = 'Não consegui abrir a câmera. Permita o acesso à câmera e abra este link pelo Safari (iPhone) ou Chrome (Android).';
   }
 }
+// o toque vale no pointerdown (mais cedo que o click) e também durante o "Preparando…" (o botão desabilitado não
+// recebe eventos; quem recebe é a caixa dele): a câmera é pedida na hora e o aquecimento que falta espera
+$('btnCaixa').addEventListener('pointerdown', ev => { if (ev.button > 0 || $('btnComecar').textContent === 'Erro ao carregar') return; comecar(); });
 $('btnComecar').onclick = comecar;
 $('btnShare').onclick = compartilhar;
+$('btnSalvar').onclick = salvar;
 $('btnDenovo').onclick = () => location.reload();
 </script>
 </body>
