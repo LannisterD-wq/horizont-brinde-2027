@@ -182,7 +182,7 @@ function montarVersoMini() {
   const m = nome.match(/^(.+?)\s(e|&)\s(.+)$/i), casal = !!m;
   const linhas = !nome ? [] : m ? [[esc(m[1]), ' ' + esc(m[2])], [esc(m[3]), ',']] : [[esc(nome), ',']];
   s += `<g id="vNome" fill="${BRANCO}" font-weight="300">` + linhas.map(([a, b]) => `<text x="146" font-size="225.35" xml:space="preserve" style="white-space:pre">${a}<tspan fill="${OURO}">${b}</tspan></text>`).join('') + `</g>`;
-  s += `<g fill="${CLARO}" font-weight="350" font-size="70.42" letter-spacing="1.06"><text x="146" y="937">as estrelas do outro lado</text><text x="146" y="1035">${casal ? 'sabem os seus nomes.' : 'sabem o seu nome.'}</text></g>`;
+  s += `<g fill="${CLARO}" font-weight="350" font-size="70.42" letter-spacing="1.06"><text x="146" y="937">${casal ? 'o 2027 de vocês está' : 'o seu 2027 está'}</text><text x="146" y="1035">escrito nas estrelas.</text></g>`;
   $('verso').innerHTML = s + `</svg>`;
   // o nome cabe à esquerda do QR (1222 px): como no impresso, primeiro estreita (até 85%), depois reduz o corpo
   const ajustar = () => {
